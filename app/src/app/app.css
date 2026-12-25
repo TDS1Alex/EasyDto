@@ -621,6 +621,47 @@
     pointer-events: none;
 }
 
+/* Поле ввода с прикреплёнными селекторами (префикс и постфикс имени DTO) */
+
+.ed-input-group {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+}
+
+.ed-input-group > .ed-input-wrap {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ed-input-group .ed-select-wrap {
+    flex: 0 0 auto;
+}
+
+.ed-input-group .ed-select {
+    height: 40px;
+    min-width: 104px;
+}
+
+/* Селектор слева — префикс */
+.ed-input-group-prefix .ed-select {
+    border-right-width: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+/* Селектор справа — постфикс */
+.ed-input-group-suffix .ed-select {
+    border-left-width: 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+/* Поле ввода между префиксом и постфиксом */
+.ed-input-group .ed-input {
+    border-radius: 0;
+}
+
 /* Switch */
 
 .ed-switch {
@@ -766,10 +807,10 @@
 }
 
 .ed-config {
-    display: grid;
-    grid-template-columns: minmax(220px, 1fr) auto minmax(250px, 1.05fr);
-    gap: 18px;
-    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 14px 20px;
     padding: 15px 18px;
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
@@ -778,10 +819,20 @@
 }
 
 .ed-config-group {
+    flex: 1 1 220px;
     min-width: 0;
 }
 
+.ed-config-name {
+    flex: 1.8 1 360px;
+}
+
+.ed-config-ready {
+    flex: 1.2 1 220px;
+}
+
 .ed-config-tech {
+    flex: 0 0 auto;
     min-width: 0;
 }
 
@@ -789,6 +840,7 @@
     display: flex;
     flex-direction: column;
     gap: 1px;
+    flex: 1 1 190px;
     min-width: 0;
 }
 
@@ -2679,12 +2731,11 @@
 
 @media (max-width: 1010px) {
     .ed-config {
-        grid-template-columns: minmax(200px, 1fr) auto;
         gap: 14px;
     }
 
     .ed-config-switches {
-        grid-column: 1 / -1;
+        flex-basis: 100%;
         flex-direction: row;
         gap: 10px;
     }

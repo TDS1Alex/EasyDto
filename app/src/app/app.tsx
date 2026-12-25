@@ -113,6 +113,9 @@ function AppShell() {
 
     // Черновики рабочего пространства
     const [nameDtoValue, setNameDtoValue] = usePersistentState('easydto.dto.name', '');
+    const [readyNameValue, setReadyNameValue] = usePersistentState('easydto.dto.readyName.v1', '');
+    const [dtoPrefix, setDtoPrefix] = usePersistentState('easydto.dto.prefix.v1', '');
+    const [dtoSuffix, setDtoSuffix] = usePersistentState('easydto.dto.suffix.v1', '');
     const [selectedTechnology, setSelectedTechnology] = usePersistentState('easydto.dto.technology', 'CSharp');
     const [commentsEnabled, setCommentsEnabled] = usePersistentState('easydto.dto.comments', false);
     const [isNameExist, setIsNameExist] = usePersistentState('easydto.dto.readyNames.v2', false);
@@ -340,6 +343,12 @@ function AppShell() {
                             <DtoGenerator
                                 nameDtoValue={nameDtoValue}
                                 setNameDtoValue={setNameDtoValue}
+                                readyNameValue={readyNameValue}
+                                setReadyNameValue={setReadyNameValue}
+                                dtoPrefix={dtoPrefix}
+                                setDtoPrefix={setDtoPrefix}
+                                dtoSuffix={dtoSuffix}
+                                setDtoSuffix={setDtoSuffix}
                                 selectedTechnology={selectedTechnology}
                                 setSelectedTechnology={setSelectedTechnology}
                                 commentsEnabled={commentsEnabled}

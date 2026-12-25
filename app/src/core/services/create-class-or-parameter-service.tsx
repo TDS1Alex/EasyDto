@@ -20,6 +20,62 @@ export class CreateClassOrParameterService {
         return new Class("DefaultName", false, Multiplicity.Singular, "DefaultName", 0);
     }
 
+    /*
+        Применяет постфикс к имени DTO. Постфикс не переводится — он просто
+        приписывается в конец. Если имя уже заканчивается на этот постфикс,
+        дублирования не происходит.
+    */
+    public static applySuffix(name: string, suffix: string): string {
+        const trimmedName = name.trim();
+        const trimmedSuffix = suffix.trim();
+
+        if (!trimmedName || !trimmedSuffix) {
+            return trimmedName;
+        }
+
+        return trimmedName.endsWith(trimmedSuffix) ? trimmedName : trimmedName + trimmedSuffix;
+    }
+
+    /*
+        Применяет префикс к имени DTO. Префикс не переводится — он просто
+        приписывается в начало. Если имя уже начинается с этого префикса,
+        дублирования не происходит.
+    */
+    public static applyPrefix(name: string, prefix: string): string {
+        const trimmedName = name.trim();
+        const trimmedPrefix = prefix.trim();
+
+        if (!trimmedName || !trimmedPrefix) {
+            return trimmedName;
+        }
+
+        return trimmedName.startsWith(trimmedPrefix) ? trimmedName : trimmedPrefix + trimmedName;
+    }
+
+    /*
+        Настраивает имя корневого DTO.
+        Если задано готовое имя — оно используется как есть (без перевода),
+        а русское описание сохраняется в комментарии. Иначе к уже полученному
+        имени (переведённому или из набора правил) приписываются префикс и постфикс.
+    */
+    public static applyRootDtoName(
+        root: Class,
+        options: { readyName?: string; prefix?: string; suffix?: string; sourceComment?: string },
+    ): void {
+        const readyName = options.readyName?.trim() ?? '';
+        const prefix = options.prefix ?? '';
+        const suffix = options.suffix ?? '';
+        const sourceComment = options.sourceComment?.trim() ?? '';
+
+        if (readyName) {
+            root.name = this.applySuffix(this.applyPrefix(readyName, prefix), suffix);
+            root.comment = sourceComment || root.comment;
+            return;
+        }
+
+        root.name = this.applySuffix(this.applyPrefix(root.name, prefix), suffix);
+    }
+
     public static async createClass(parts: string[], level: number, isNameExist: boolean, rules?: RuleMap): Promise<Class> {
         const multiplicityKeyIndex = parts.findIndex(e => MultiplicityDict[e]);
 

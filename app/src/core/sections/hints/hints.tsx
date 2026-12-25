@@ -236,6 +236,37 @@ function Hints({ onOpenGenerator, onOpenEnums }: HintsProps) {
             ),
         },
         {
+            id: 'dto-affixes',
+            title: 'Префиксы, постфиксы и готовое имя',
+            icon: 'box',
+            wide: true,
+            keywords: 'префикс постфикс суффикс create update delete get request query info detailed готовое имя корневой dto',
+            body: (
+                <>
+                    <p className="ed-hint-text">
+                        Корневому DTO можно приписать принятые в команде префикс и постфикс или сразу
+                        указать готовое имя, которое не нужно переводить.
+                    </p>
+                    <ul className="ed-hint-list">
+                        <li><b>Префикс</b> — глагол операции: Create, Update, Delete, Get.</li>
+                        <li><b>Request</b> — входные параметры POST / DELETE / UPDATE.</li>
+                        <li><b>Query</b> — входные параметры GET (список или фильтры).</li>
+                        <li><b>Info</b> — выходной список.</li>
+                        <li><b>Detailed</b> — одна сущность по идентификатору.</li>
+                        <li>
+                            Аффиксы не переводятся — они просто приписываются к имени
+                            (например, «программа» + <span className="ed-code-inline">Create</span>{' '}
+                            + <span className="ed-code-inline">Request</span> → CreateProgramRequest).
+                        </li>
+                        <li>
+                            Поле «Готовое имя» используется как есть, а русское описание из «Имени DTO»
+                            попадает в комментарий.
+                        </li>
+                    </ul>
+                </>
+            ),
+        },
+        {
             id: 'rulesets',
             title: 'Наборы правил',
             icon: 'layers',

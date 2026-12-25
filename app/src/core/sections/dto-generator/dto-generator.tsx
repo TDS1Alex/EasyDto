@@ -15,6 +15,15 @@ interface DtoGeneratorProps {
     nameDtoValue: string;
     setNameDtoValue: (value: string) => void;
 
+    readyNameValue: string;
+    setReadyNameValue: (value: string) => void;
+
+    dtoPrefix: string;
+    setDtoPrefix: (value: string) => void;
+
+    dtoSuffix: string;
+    setDtoSuffix: (value: string) => void;
+
     selectedTechnology: string;
     setSelectedTechnology: (value: string) => void;
 
@@ -58,9 +67,41 @@ const technologyOptions: { value: string; label: string; icon: IconName }[] = [
     { value: 'Grpc', label: 'gRPC', icon: 'layers' },
 ];
 
+/*
+    Префиксы имён DTO — глагол операции CRUD.
+    Префикс не переводится, а просто приписывается в начало имени.
+*/
+const prefixOptions: { value: string; label: string; title: string }[] = [
+    { value: '', label: 'Нет', title: 'Имя без префикса' },
+    { value: 'Create', label: 'Create', title: 'Создание' },
+    { value: 'Update', label: 'Update', title: 'Изменение' },
+    { value: 'Delete', label: 'Delete', title: 'Удаление' },
+    { value: 'Get', label: 'Get', title: 'Получение' },
+];
+
+/*
+    Постфиксы имён DTO, принятые в команде.
+    ВХ (входные параметры API): Request — POST/DELETE/UPDATE, Query — GET.
+    ВЫХ (выходные параметры API): Info — список, Detailed — одна сущность по id.
+    Постфикс не переводится, а просто приписывается в конец имени.
+*/
+const suffixOptions: { value: string; label: string; title: string }[] = [
+    { value: '', label: 'Нет', title: 'Имя без постфикса' },
+    { value: 'Request', label: 'Request', title: 'ВХ: POST / DELETE / UPDATE' },
+    { value: 'Query', label: 'Query', title: 'ВХ: GET — список или фильтры' },
+    { value: 'Info', label: 'Info', title: 'ВЫХ: список' },
+    { value: 'Detailed', label: 'Detailed', title: 'ВЫХ: одна сущность по идентификатору' },
+];
+
 function DtoGenerator({
     nameDtoValue,
     setNameDtoValue,
+    readyNameValue,
+    setReadyNameValue,
+    dtoPrefix,
+    setDtoPrefix,
+    dtoSuffix,
+    setDtoSuffix,
     selectedTechnology,
     setSelectedTechnology,
     commentsEnabled,
@@ -93,6 +134,21 @@ function DtoGenerator({
     const inputLineCount = countLines(textAreaValue);
     const canGenerate = textAreaValue.trim() !== '' && !loading;
     const aiUnavailable = !isNameExist && apiStatus !== 'online';
+    const hasReadyName = readyNameValue.trim() !== '';
+    const previewName = hasReadyName
+        ? CreateClassOrParameterService.applySuffix(
+            CreateClassOrParameterService.applyPrefix(readyNameValue, dtoPrefix),
+            dtoSuffix,
+        )
+        : '';
+    const affixHint = dtoPrefix && dtoSuffix
+        ? `${dtoPrefix}…${dtoSuffix}`
+        : dtoPrefix
+            ? `${dtoPrefix}…`
+            : dtoSuffix
+                ? `…${dtoSuffix}`
+                : '';
+    const nameHint = previewName || affixHint || 'для корневого класса';
 
     const handleSelectChange = (value: string) => {
         setSelectedTechnology(value);
@@ -118,7 +174,13 @@ function DtoGenerator({
 
     const handleDownload = () => {
         if (!outputValue) return;
-        const baseName = (nameDtoValue.trim() || 'dto')
+        const nameSource = hasReadyName
+            ? CreateClassOrParameterService.applySuffix(
+                CreateClassOrParameterService.applyPrefix(readyNameValue, dtoPrefix),
+                dtoSuffix,
+            )
+            : nameDtoValue;
+        const baseName = (nameSource.trim() || 'dto')
             .replace(/[^\p{L}\p{N}_.-]+/gu, '')
             .replace(/^[.-]+/, '');
         downloadText(`${baseName || 'dto'}.${language.extension}`, outputValue);
@@ -202,7 +264,11 @@ function DtoGenerator({
                 }
 
                 if (!isObject && !rootClassCreated) {
-                    currentClass = await CreateClassOrParameterService.createDefaultClass(nameDtoValue, ruleMap);
+                    // Если задано готовое имя — перевод корневого класса не нужен.
+                    currentClass = await CreateClassOrParameterService.createDefaultClass(
+                        hasReadyName ? '' : nameDtoValue,
+                        ruleMap,
+                    );
                     stack.push(currentClass);
                     rootClassCreated = true;
                 }
@@ -232,6 +298,15 @@ function DtoGenerator({
                 });
                 return;
             }
+
+            // Корневой DTO — первый созданный класс. Приписываем префикс и
+            // постфикс или подменяем имя на готовое (без перевода).
+            CreateClassOrParameterService.applyRootDtoName(stack[0], {
+                readyName: readyNameValue,
+                prefix: dtoPrefix,
+                suffix: dtoSuffix,
+                sourceComment: nameDtoValue,
+            });
 
             const result = await GenerateDtoService.generateAllDto(
                 stack,
@@ -283,21 +358,76 @@ function DtoGenerator({
     return (
         <div className="ed-generator">
             <section className="ed-config" aria-label="Параметры генерации">
-                <div className="ed-config-group">
+                <div className="ed-config-group ed-config-name">
                     <div className="ed-field-head">
                         <span className="ed-label">Имя DTO</span>
-                        <span className="ed-field-hint">для корневого класса</span>
+                        <span className="ed-field-hint">{nameHint}</span>
+                    </div>
+                    <div className="ed-input-group">
+                        <div className="ed-select-wrap ed-input-group-prefix">
+                            <select
+                                className="ed-select"
+                                value={dtoPrefix}
+                                onChange={event => setDtoPrefix(event.target.value)}
+                                aria-label="Префикс имени DTO"
+                                title={prefixOptions.find(option => option.value === dtoPrefix)?.title}
+                            >
+                                {prefixOptions.map(option => (
+                                    <option key={option.value} value={option.value} title={option.title}>
+                                        {option.label}
+                                    </option>
+                                ))}
+                            </select>
+                            <Icon name="chevronDown" size={14} className="ed-select-chevron" />
+                        </div>
+                        <div className="ed-input-wrap">
+                            <span className="ed-input-icon">
+                                <Icon name="box" size={16} />
+                            </span>
+                            <input
+                                className="ed-input ed-input--with-icon"
+                                type="text"
+                                value={nameDtoValue}
+                                onChange={event => setNameDtoValue(event.target.value)}
+                                placeholder="Например, программа"
+                                autoComplete="off"
+                                spellCheck={false}
+                            />
+                        </div>
+                        <div className="ed-select-wrap ed-input-group-suffix">
+                            <select
+                                className="ed-select"
+                                value={dtoSuffix}
+                                onChange={event => setDtoSuffix(event.target.value)}
+                                aria-label="Постфикс имени DTO"
+                                title={suffixOptions.find(option => option.value === dtoSuffix)?.title}
+                            >
+                                {suffixOptions.map(option => (
+                                    <option key={option.value} value={option.value} title={option.title}>
+                                        {option.label}
+                                    </option>
+                                ))}
+                            </select>
+                            <Icon name="chevronDown" size={14} className="ed-select-chevron" />
+                        </div>
+                    </div>
+                </div>
+
+                <div className="ed-config-group ed-config-ready">
+                    <div className="ed-field-head">
+                        <span className="ed-label">Готовое имя</span>
+                        <span className="ed-field-hint">без перевода</span>
                     </div>
                     <div className="ed-input-wrap">
                         <span className="ed-input-icon">
-                            <Icon name="box" size={16} />
+                            <Icon name="check" size={16} />
                         </span>
                         <input
                             className="ed-input ed-input--with-icon"
                             type="text"
-                            value={nameDtoValue}
-                            onChange={event => setNameDtoValue(event.target.value)}
-                            placeholder="Например, OrderDto"
+                            value={readyNameValue}
+                            onChange={event => setReadyNameValue(event.target.value)}
+                            placeholder="Например, CreateProgramRequest"
                             autoComplete="off"
                             spellCheck={false}
                         />
