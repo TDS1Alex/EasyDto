@@ -131,6 +131,11 @@ function Hints({ onOpenGenerator, onOpenEnums }: HintsProps) {
                         Тип определяется словом перед множественностью, поэтому описание может
                         содержать слова «дата» и «время».
                     </p>
+                    <p className="ed-hint-text" style={{ marginTop: 10 }}>
+                        Для строк можно указать максимальную длину в скобках рядом с типом:{' '}
+                        <span className="ed-code-inline">строка(32)</span> — в C# добавится{' '}
+                        <span className="ed-code-inline">[MaxLength(32)]</span>.
+                    </p>
                 </>
             ),
         },

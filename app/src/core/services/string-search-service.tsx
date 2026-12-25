@@ -50,12 +50,22 @@ export class StringSearchService {
             index--;
         }
 
-        if (index >= 2 && parts[index - 2] === "дата" && parts[index - 1] === "и" && parts[index] === "время") {
+        if (index >= 2 && parts[index - 2] === "дата" && parts[index - 1] === "и"
+            && this.stripLengthSuffix(parts[index]) === "время") {
             return { index: index - 2, length: 3, type: Type.DateTime };
         }
 
-        const type = index >= 0 ? TypeDict[parts[index]] : undefined;
+        const typeWord = index >= 0 ? this.stripLengthSuffix(parts[index]) : undefined;
+        const type = typeWord !== undefined ? TypeDict[typeWord] : undefined;
         return type ? { index, length: 1, type } : null;
+    }
+
+    /*
+        Максимальная длина строки может быть записана вплотную к типу —
+        «строка(32)». Убираем суффикс «(число)», чтобы распознать сам тип.
+    */
+    private static stripLengthSuffix(part: string): string {
+        return part.replace(/\(\d+\)$/, '');
     }
 
     /*

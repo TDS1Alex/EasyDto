@@ -5,14 +5,16 @@ export class CSharpMapper {
     public static generateCSharpDto(currentClass: Class, dtoText: string, needComments: boolean,
         includeEnumDeclarations: boolean = true) {
 
+        const className = this.capitalizeFirstLetter(currentClass.name);
+
         if (needComments) {
-            let className: string = `/// <summary>\n`;
-            className += `/// ${currentClass.comment}\n`;
-            className += `/// </summary>\n`;
-            className += `public class ${currentClass.name}\n{\n`;
-            dtoText = className;
+            let classHeader: string = `/// <summary>\n`;
+            classHeader += `/// ${this.capitalizeFirstLetter(currentClass.comment)}\n`;
+            classHeader += `/// </summary>\n`;
+            classHeader += `public class ${className}\n{\n`;
+            dtoText = classHeader;
         } else {
-            dtoText = `public class ${currentClass.name}\n{\n`;
+            dtoText = `public class ${className}\n{\n`;
         }
         
         dtoText = this.generateParameters(currentClass.parameters, dtoText, needComments);
@@ -100,20 +102,20 @@ export class CSharpMapper {
         enums.forEach(currentEnum => {
             if (needComments) {
                 dtoText += `/// <summary>\n`;
-                dtoText += `/// ${currentEnum.comment ?? currentEnum.name}\n`;
+                dtoText += `/// ${this.capitalizeFirstLetter(currentEnum.comment ?? currentEnum.name)}\n`;
                 dtoText += `/// </summary>\n`;
             }
 
-            dtoText += `public enum ${currentEnum.name}\n{\n`;
+            dtoText += `public enum ${this.capitalizeFirstLetter(currentEnum.name)}\n{\n`;
 
             currentEnum.values.forEach((value, index) => {
                 if (needComments) {
                     dtoText += `    /// <summary>\n`;
-                    dtoText += `    /// ${value.comment ?? value.name}\n`;
+                    dtoText += `    /// ${this.capitalizeFirstLetter(value.comment ?? value.name)}\n`;
                     dtoText += `    /// </summary>\n`;
                 }
 
-                dtoText += `    ${value.name} = ${value.value}`;
+                dtoText += `    ${this.capitalizeFirstLetter(value.name)} = ${value.value}`;
                 dtoText += index !== currentEnum.values.length - 1 ? ',\n\n' : '\n';
             });
 
@@ -126,22 +128,35 @@ export class CSharpMapper {
     private static getComment(name: string | null, dtoText: string): string {
         const indent = '    ';
         dtoText += `${indent}/// <summary>\n`;
-        dtoText += `${indent}/// ${name}\n`;
+        dtoText += `${indent}/// ${this.capitalizeFirstLetter(name)}\n`;
         dtoText += `${indent}/// </summary>\n`;
         return dtoText;
     }
 
-    private static getProperty(name: string, isRequired: boolean, isCollection: boolean, isObject: boolean, 
+    private static getProperty(name: string, isRequired: boolean, isCollection: boolean, isObject: boolean,
         isEnum: boolean = false, type: Type | null = null) {
         const indent = '    ';
-        const objectCollection = (isObject || isEnum) && isCollection ? `ICollection<${name}>` : null;
+        const propertyName = this.capitalizeFirstLetter(name);
+        const objectCollection = (isObject || isEnum) && isCollection ? `ICollection<${propertyName}>` : null;
         const propertyMassive = !isObject && !isEnum && isCollection ? `[]` : "";
-        const objectSingular = (isObject || isEnum) && !isCollection ? `${name}` : null;
+        const objectSingular = (isObject || isEnum) && !isCollection ? `${propertyName}` : null;
         const parameterType = !isObject && !isEnum && type ? `${CSharpTypeDict[type!]}` : null;
         const isOptionalField = !isRequired && !isCollection && type !== Type.String ? "?" : "";
         const types = [objectCollection, objectSingular, parameterType].filter(Boolean);
 
-        return `${indent}public ${types}${propertyMassive}${isOptionalField} ${name} { get; set; }\n`;
+        return `${indent}public ${types}${propertyMassive}${isOptionalField} ${propertyName} { get; set; }\n`;
+    }
+
+    /*
+        Имена и комментарии всегда начинаются с заглавной буквы,
+        даже если во входном описании они записаны со строчной.
+    */
+    private static capitalizeFirstLetter(value: string | null | undefined): string {
+        const text = (value ?? '').trim();
+        if (text === '') {
+            return text;
+        }
+        return text.charAt(0).toUpperCase() + text.slice(1);
     }
 
     private static lineBreak<T>(entities: T[], currentEntity: T, text: string): string {
