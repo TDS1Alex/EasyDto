@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace EasyDTO.Desktop.Services;
+namespace EasyDTO.Services;
 
 /// <summary>
 /// Определяет расположение корня проекта EasyDTO относительно приложения.

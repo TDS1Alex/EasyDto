@@ -32,10 +32,10 @@ dotnet build -c Debug
 ## Запуск
 
 ```powershell
-D:\dev\easydto\desktop\bin\Debug\net8.0-windows\EasyDTO.Desktop.exe
+D:\dev\easydto\desktop\bin\Debug\net8.0-windows\EasyDTO.exe
 ```
 
-Либо открыть `desktop\EasyDTO.Desktop.sln` в Visual Studio и нажать F5.
+Либо открыть `desktop\EasyDTO.sln` в Visual Studio и нажать F5.
 
 ## Как это работает
 

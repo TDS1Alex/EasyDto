@@ -1,10 +1,10 @@
 using System.IO;
 using System.Threading;
 using System.Windows;
-using EasyDTO.Desktop.Services;
+using EasyDTO.Services;
 using Microsoft.Web.WebView2.Core;
 
-namespace EasyDTO.Desktop;
+namespace EasyDTO;
 
 public partial class MainWindow : Window
 {

@@ -1,11 +1,11 @@
 using System.Threading;
 using System.Windows;
 
-namespace EasyDTO.Desktop;
+namespace EasyDTO;
 
 public partial class App : Application
 {
-    private const string SingleInstanceMutexName = @"Local\EasyDTO.Desktop.SingleInstance";
+    private const string SingleInstanceMutexName = @"Local\EasyDTO.SingleInstance";
 
     private Mutex? _singleInstanceMutex;
 

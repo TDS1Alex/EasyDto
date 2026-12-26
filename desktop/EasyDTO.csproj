@@ -6,8 +6,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <AssemblyName>EasyDTO.Desktop</AssemblyName>
-    <RootNamespace>EasyDTO.Desktop</RootNamespace>
+    <AssemblyName>EasyDTO</AssemblyName>
+    <RootNamespace>EasyDTO</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\EasyDTO.ico</ApplicationIcon>
   </PropertyGroup>

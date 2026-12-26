@@ -7,7 +7,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 
-namespace EasyDTO.Desktop.Services;
+namespace EasyDTO.Services;
 
 /// <summary>
 /// Управляет Python-переводчиком: проверяет уже запущенный сервис,

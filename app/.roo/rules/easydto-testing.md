@@ -6,14 +6,14 @@ EasyDTO — это два независимых артефакта:
 
 - **Исходники фронтенда** — `d:/dev/easydto/app/src`.
 - **Собранный интерфейс** — `d:/dev/easydto/app/dist` (результат `npm run build`).
-- **Desktop-оболочка** — `d:/dev/easydto/desktop`, собранный `EasyDTO.Desktop.exe`
+- **Desktop-оболочка** — `d:/dev/easydto/desktop`, собранный `EasyDTO.exe`
   в `d:/dev/easydto/desktop/bin/Release/net8.0-windows`.
 
-`EasyDTO.Desktop.exe` **не содержит фронтенд внутри себя**. Он находит корень
+`EasyDTO.exe` **не содержит фронтенд внутри себя**. Он находит корень
 репозитория и монтирует папку `app/dist` как виртуальный хост WebView2
 (см. `desktop/MainWindow.xaml.cs`), после чего грузит `https://easydto.local/index.html`.
 
-Следствие: правки в `app/src` **не видны** в запущенном `EasyDTO.Desktop.exe`,
+Следствие: правки в `app/src` **не видны** в запущенном `EasyDTO.exe`,
 пока не пересобран `app/dist`.
 
 ## Порядок проверки после правок фронтенда
@@ -27,7 +27,7 @@ EasyDTO — это два независимых артефакта:
    (у новых ассетов меняется хеш в имени).
 3. Запустить desktop-приложение для проверки запуска:
    ```
-   d:/dev/easydto/desktop/bin/Release/net8.0-windows/EasyDTO.Desktop.exe
+   d:/dev/easydto/desktop/bin/Release/net8.0-windows/EasyDTO.exe
    ```
    Пересборка .NET-проекта (`dotnet build`) **не требуется** — exe лишь
    монтирует актуальную папку `app/dist`.
@@ -41,7 +41,7 @@ EasyDTO — это два независимых артефакта:
 desktop-приложения. Поэтому разделение ответственности такое:
 
 - **Агент** обязан: выполнить `npm run build`, проверить успешность сборки,
-  при необходимости запустить `EasyDTO.Desktop.exe` и убедиться, что он стартует
+  при необходимости запустить `EasyDTO.exe` и убедиться, что он стартует
   без ошибок (в т.ч. что найден `app/dist/index.html` и запустился переводчик).
 - **Пользователь** выполняет финальную визуальную проверку интерфейса
   в окне desktop-приложения.
