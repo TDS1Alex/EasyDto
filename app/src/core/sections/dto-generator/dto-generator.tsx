@@ -21,6 +21,9 @@ interface DtoGeneratorProps {
     dtoSuffix: string;
     setDtoSuffix: (value: string) => void;
 
+    dtoNamespace: string;
+    setDtoNamespace: (value: string) => void;
+
     selectedTechnology: string;
     setSelectedTechnology: (value: string) => void;
 
@@ -97,6 +100,8 @@ function DtoGenerator({
     setDtoPrefix,
     dtoSuffix,
     setDtoSuffix,
+    dtoNamespace,
+    setDtoNamespace,
     selectedTechnology,
     setSelectedTechnology,
     commentsEnabled,
@@ -144,6 +149,15 @@ function DtoGenerator({
                 ? `…${dtoSuffix}`
                 : '';
     const nameHint = previewName || affixHint || (isNameExist ? 'готовое имя' : 'для корневого класса');
+
+    // Пространство имён применимо к C# (namespace) и gRPC (package).
+    const namespaceSupported = selectedTechnology !== 'JavaScript';
+    const namespaceHint = selectedTechnology === 'Grpc' ? 'package' : 'namespace';
+    const namespacePlaceholder = selectedTechnology === 'Grpc'
+        ? 'Например, myapp.contracts'
+        : selectedTechnology === 'JavaScript'
+            ? 'Только для C# и gRPC'
+            : 'Например, MyApp.Contracts';
 
     const handleSelectChange = (value: string) => {
         setSelectedTechnology(value);
@@ -309,6 +323,7 @@ function DtoGenerator({
                 TechnologyDict[selectedTechnology],
                 commentsEnabled,
                 false,
+                dtoNamespace,
             );
             setOutputValue(result);
 
@@ -406,6 +421,28 @@ function DtoGenerator({
                             </select>
                             <Icon name="chevronDown" size={14} className="ed-select-chevron" />
                         </div>
+                    </div>
+                </div>
+
+                <div className="ed-config-group ed-config-namespace">
+                    <div className="ed-field-head">
+                        <span className="ed-label">Пространство имён</span>
+                        <span className="ed-field-hint">{namespaceSupported ? namespaceHint : 'не применяется'}</span>
+                    </div>
+                    <div className="ed-input-wrap">
+                        <span className="ed-input-icon">
+                            <Icon name="layers" size={16} />
+                        </span>
+                        <input
+                            className="ed-input ed-input--with-icon"
+                            type="text"
+                            value={dtoNamespace}
+                            onChange={event => setDtoNamespace(event.target.value)}
+                            placeholder={namespacePlaceholder}
+                            autoComplete="off"
+                            spellCheck={false}
+                            disabled={!namespaceSupported}
+                        />
                     </div>
                 </div>
 

@@ -2,8 +2,14 @@ import { Class, Enum, Technology } from "../models";
 import { CSharpMapper, GrpcMapper, JavaScriptMapper } from "../mappers";
 
 export class GenerateDtoService {
+    /*
+        namespace — пользовательское пространство имён, в которое
+        помещается сгенерированный DTO. Для C# это file-scoped namespace,
+        для gRPC — объявление package. Если значение пустое, оно не влияет
+        на результат.
+    */
     public static generateAllDto(classes: Class[], technology: Technology, needComments: boolean,
-        includeEnumDeclarations: boolean = true) {
+        includeEnumDeclarations: boolean = true, namespace: string = '') {
         let dtoText = '';
 
         switch(technology) {
@@ -16,8 +22,9 @@ export class GenerateDtoService {
                         includeEnumDeclarations,
                     );
                 });
-                // Системные пространства имён добавляются в начало результата.
-                dtoText = CSharpMapper.generateCSharpUsings(classes) + dtoText;
+                // Системные using-и идут первыми, затем — пространство имён.
+                dtoText = CSharpMapper.generateCSharpUsings(classes)
+                    + CSharpMapper.applyNamespace(dtoText, namespace);
                 break;
 
             case Technology.JavaScript:
@@ -38,6 +45,8 @@ export class GenerateDtoService {
                         includeEnumDeclarations,
                     );
                 });
+                // Пространство имён proto добавляется в начало результата.
+                dtoText = GrpcMapper.applyNamespace(dtoText, namespace);
                 break;
 
             default:
@@ -49,8 +58,9 @@ export class GenerateDtoService {
                         includeEnumDeclarations,
                     );
                 });
-                // Системные пространства имён добавляются в начало результата.
-                dtoText = CSharpMapper.generateCSharpUsings(classes) + dtoText;
+                // Системные using-и идут первыми, затем — пространство имён.
+                dtoText = CSharpMapper.generateCSharpUsings(classes)
+                    + CSharpMapper.applyNamespace(dtoText, namespace);
                 break;
         }
 

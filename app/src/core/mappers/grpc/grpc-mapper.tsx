@@ -55,6 +55,18 @@ export class GrpcMapper {
         return this.generateEnumDeclarations(enums, '');
     }
 
+    /*
+        Добавляет объявление package — пространство имён proto-файла.
+        Если пространство имён не задано, текст возвращается без изменений.
+    */
+    public static applyNamespace(dtoText: string, namespace: string): string {
+        const trimmed = (namespace ?? '').trim();
+        if (trimmed === '') {
+            return dtoText;
+        }
+        return `package ${trimmed};\n\n${dtoText}`;
+    }
+
     private static generateEnumDeclarations(enums: Enum[], dtoText: string): string {
         enums.forEach(currentEnum => {
             const prefix = this.toUpperSnake(currentEnum.name);

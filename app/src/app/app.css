@@ -827,6 +827,10 @@
     flex: 1.8 1 360px;
 }
 
+.ed-config-namespace {
+    flex: 1 1 260px;
+}
+
 .ed-config-tech {
     flex: 0 0 auto;
     min-width: 0;

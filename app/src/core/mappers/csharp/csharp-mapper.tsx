@@ -73,6 +73,20 @@ export class CSharpMapper {
     }
 
     /*
+        Помещает сгенерированный DTO в указанное пользователем пространство
+        имён. Используется стиль file-scoped namespace (C# 10+), который не
+        требует переотступать тело класса. Если пространство имён не задано,
+        текст возвращается без изменений.
+    */
+    public static applyNamespace(dtoText: string, namespace: string): string {
+        const trimmed = (namespace ?? '').trim();
+        if (trimmed === '') {
+            return dtoText;
+        }
+        return `namespace ${trimmed};\n\n${dtoText}`;
+    }
+
+    /*
         Рекурсивно собирает системные пространства имён, необходимые для
         класса и всех вложенных в него объектов.
     */

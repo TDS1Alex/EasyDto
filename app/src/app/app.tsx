@@ -115,6 +115,7 @@ function AppShell() {
     const [nameDtoValue, setNameDtoValue] = usePersistentState('easydto.dto.name', '');
     const [dtoPrefix, setDtoPrefix] = usePersistentState('easydto.dto.prefix.v1', '');
     const [dtoSuffix, setDtoSuffix] = usePersistentState('easydto.dto.suffix.v1', '');
+    const [dtoNamespace, setDtoNamespace] = usePersistentState('easydto.dto.namespace.v1', '');
     const [selectedTechnology, setSelectedTechnology] = usePersistentState('easydto.dto.technology', 'CSharp');
     const [commentsEnabled, setCommentsEnabled] = usePersistentState('easydto.dto.comments', false);
     const [isNameExist, setIsNameExist] = usePersistentState('easydto.dto.readyNames.v2', false);
@@ -346,6 +347,8 @@ function AppShell() {
                                 setDtoPrefix={setDtoPrefix}
                                 dtoSuffix={dtoSuffix}
                                 setDtoSuffix={setDtoSuffix}
+                                dtoNamespace={dtoNamespace}
+                                setDtoNamespace={setDtoNamespace}
                                 selectedTechnology={selectedTechnology}
                                 setSelectedTechnology={setSelectedTechnology}
                                 commentsEnabled={commentsEnabled}
