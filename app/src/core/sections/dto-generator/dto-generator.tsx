@@ -15,9 +15,6 @@ interface DtoGeneratorProps {
     nameDtoValue: string;
     setNameDtoValue: (value: string) => void;
 
-    readyNameValue: string;
-    setReadyNameValue: (value: string) => void;
-
     dtoPrefix: string;
     setDtoPrefix: (value: string) => void;
 
@@ -96,8 +93,6 @@ const suffixOptions: { value: string; label: string; title: string }[] = [
 function DtoGenerator({
     nameDtoValue,
     setNameDtoValue,
-    readyNameValue,
-    setReadyNameValue,
     dtoPrefix,
     setDtoPrefix,
     dtoSuffix,
@@ -134,10 +129,10 @@ function DtoGenerator({
     const inputLineCount = countLines(textAreaValue);
     const canGenerate = textAreaValue.trim() !== '' && !loading;
     const aiUnavailable = !isNameExist && apiStatus !== 'online';
-    const hasReadyName = readyNameValue.trim() !== '';
+    const hasReadyName = isNameExist && nameDtoValue.trim() !== '';
     const previewName = hasReadyName
         ? CreateClassOrParameterService.applySuffix(
-            CreateClassOrParameterService.applyPrefix(readyNameValue, dtoPrefix),
+            CreateClassOrParameterService.applyPrefix(nameDtoValue, dtoPrefix),
             dtoSuffix,
         )
         : '';
@@ -148,7 +143,7 @@ function DtoGenerator({
             : dtoSuffix
                 ? `…${dtoSuffix}`
                 : '';
-    const nameHint = previewName || affixHint || 'для корневого класса';
+    const nameHint = previewName || affixHint || (isNameExist ? 'готовое имя' : 'для корневого класса');
 
     const handleSelectChange = (value: string) => {
         setSelectedTechnology(value);
@@ -176,7 +171,7 @@ function DtoGenerator({
         if (!outputValue) return;
         const nameSource = hasReadyName
             ? CreateClassOrParameterService.applySuffix(
-                CreateClassOrParameterService.applyPrefix(readyNameValue, dtoPrefix),
+                CreateClassOrParameterService.applyPrefix(nameDtoValue, dtoPrefix),
                 dtoSuffix,
             )
             : nameDtoValue;
@@ -264,10 +259,11 @@ function DtoGenerator({
                 }
 
                 if (!isObject && !rootClassCreated) {
-                    // Если задано готовое имя — перевод корневого класса не нужен.
+                    // В режиме «Готовые названия» имя корневого класса не переводится.
                     currentClass = await CreateClassOrParameterService.createDefaultClass(
-                        hasReadyName ? '' : nameDtoValue,
+                        nameDtoValue,
                         ruleMap,
+                        isNameExist,
                     );
                     stack.push(currentClass);
                     rootClassCreated = true;
@@ -300,12 +296,12 @@ function DtoGenerator({
             }
 
             // Корневой DTO — первый созданный класс. Приписываем префикс и
-            // постфикс или подменяем имя на готовое (без перевода).
+            // постфикс; в режиме «Готовые названия» имя берётся как есть.
             CreateClassOrParameterService.applyRootDtoName(stack[0], {
-                readyName: readyNameValue,
+                name: nameDtoValue,
+                isNameExist,
                 prefix: dtoPrefix,
                 suffix: dtoSuffix,
-                sourceComment: nameDtoValue,
             });
 
             const result = await GenerateDtoService.generateAllDto(
@@ -389,7 +385,7 @@ function DtoGenerator({
                                 type="text"
                                 value={nameDtoValue}
                                 onChange={event => setNameDtoValue(event.target.value)}
-                                placeholder="Например, программа"
+                                placeholder={isNameExist ? 'Например, CreateProgram' : 'Например, программа'}
                                 autoComplete="off"
                                 spellCheck={false}
                             />
@@ -410,27 +406,6 @@ function DtoGenerator({
                             </select>
                             <Icon name="chevronDown" size={14} className="ed-select-chevron" />
                         </div>
-                    </div>
-                </div>
-
-                <div className="ed-config-group ed-config-ready">
-                    <div className="ed-field-head">
-                        <span className="ed-label">Готовое имя</span>
-                        <span className="ed-field-hint">без перевода</span>
-                    </div>
-                    <div className="ed-input-wrap">
-                        <span className="ed-input-icon">
-                            <Icon name="check" size={16} />
-                        </span>
-                        <input
-                            className="ed-input ed-input--with-icon"
-                            type="text"
-                            value={readyNameValue}
-                            onChange={event => setReadyNameValue(event.target.value)}
-                            placeholder="Например, CreateProgramRequest"
-                            autoComplete="off"
-                            spellCheck={false}
-                        />
                     </div>
                 </div>
 
@@ -458,7 +433,7 @@ function DtoGenerator({
                         checked={isNameExist}
                         onChange={setIsNameExist}
                         label="Готовые названия"
-                        description="Имя из строки ввода"
+                        description="Имена не переводятся"
                     />
                 </div>
             </section>

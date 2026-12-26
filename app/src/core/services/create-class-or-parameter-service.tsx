@@ -6,8 +6,13 @@ import { StringSearchService } from "./string-search-service";
 
 export class CreateClassOrParameterService {
 
-    public static async createDefaultClass(comment: string, rules?: RuleMap): Promise<Class> {
+    public static async createDefaultClass(comment: string, rules?: RuleMap, isNameExist: boolean = false): Promise<Class> {
         if (comment) {
+            // Режим «Готовые названия» — имя используется как есть, без перевода.
+            if (isNameExist) {
+                return new Class(comment, false, Multiplicity.Singular, comment, 0);
+            }
+
             const ruleName = rules?.get(normalizeRuleSource(comment));
             if (ruleName) {
                 return new Class(ruleName, false, Multiplicity.Singular, comment, 0);
@@ -54,22 +59,21 @@ export class CreateClassOrParameterService {
 
     /*
         Настраивает имя корневого DTO.
-        Если задано готовое имя — оно используется как есть (без перевода),
-        а русское описание сохраняется в комментарии. Иначе к уже полученному
-        имени (переведённому или из набора правил) приписываются префикс и постфикс.
+        В режиме «Готовые названия» имя берётся как есть (без перевода).
+        Иначе к уже полученному имени (переведённому или из набора правил)
+        приписываются префикс и постфикс.
     */
     public static applyRootDtoName(
         root: Class,
-        options: { readyName?: string; prefix?: string; suffix?: string; sourceComment?: string },
+        options: { name?: string; isNameExist?: boolean; prefix?: string; suffix?: string },
     ): void {
-        const readyName = options.readyName?.trim() ?? '';
+        const name = options.name?.trim() ?? '';
+        const isNameExist = options.isNameExist ?? false;
         const prefix = options.prefix ?? '';
         const suffix = options.suffix ?? '';
-        const sourceComment = options.sourceComment?.trim() ?? '';
 
-        if (readyName) {
-            root.name = this.applySuffix(this.applyPrefix(readyName, prefix), suffix);
-            root.comment = sourceComment || root.comment;
+        if (isNameExist && name) {
+            root.name = this.applySuffix(this.applyPrefix(name, prefix), suffix);
             return;
         }
 

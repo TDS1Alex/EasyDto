@@ -244,8 +244,8 @@ function Hints({ onOpenGenerator, onOpenEnums }: HintsProps) {
             body: (
                 <>
                     <p className="ed-hint-text">
-                        Корневому DTO можно приписать принятые в команде префикс и постфикс или сразу
-                        указать готовое имя, которое не нужно переводить.
+                        Корневому DTO можно приписать принятые в команде префикс и постфикс.
+                        Аффиксы не переводятся — они просто приписываются к имени.
                     </p>
                     <ul className="ed-hint-list">
                         <li><b>Префикс</b> — глагол операции: Create, Update, Delete, Get.</li>
@@ -254,13 +254,12 @@ function Hints({ onOpenGenerator, onOpenEnums }: HintsProps) {
                         <li><b>Info</b> — выходной список.</li>
                         <li><b>Detailed</b> — одна сущность по идентификатору.</li>
                         <li>
-                            Аффиксы не переводятся — они просто приписываются к имени
-                            (например, «программа» + <span className="ed-code-inline">Create</span>{' '}
-                            + <span className="ed-code-inline">Request</span> → CreateProgramRequest).
+                            Пример: «программа» + <span className="ed-code-inline">Create</span>{' '}
+                            + <span className="ed-code-inline">Request</span> → CreateProgramRequest.
                         </li>
                         <li>
-                            Поле «Готовое имя» используется как есть, а русское описание из «Имени DTO»
-                            попадает в комментарий.
+                            Переключатель «Готовые названия» работает как флаг «не переводить»:
+                            поле «Имя DTO» используется как есть, а имена полей берутся из строк ввода.
                         </li>
                     </ul>
                 </>

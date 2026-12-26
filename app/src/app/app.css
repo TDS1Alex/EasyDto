@@ -827,10 +827,6 @@
     flex: 1.8 1 360px;
 }
 
-.ed-config-ready {
-    flex: 1.2 1 220px;
-}
-
 .ed-config-tech {
     flex: 0 0 auto;
     min-width: 0;
