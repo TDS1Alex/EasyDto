@@ -44,6 +44,82 @@ export class CSharpMapper {
         return this.generateEnumDeclarations(enums, '', needComments);
     }
 
+    /*
+        Системные пространства имён, которые должны быть задействованы
+        в сгенерированном DTO. Определяются по фактически используемым
+        типам (DateOnly, DateTimeOffset, Guid) и атрибутам.
+        Например: using System;
+    */
+    public static generateCSharpUsings(classes: Class[]): string {
+        const namespaces = new Set<string>();
+
+        classes.forEach(currentClass => this.collectNamespaces(currentClass, namespaces));
+
+        if (namespaces.size === 0) {
+            return '';
+        }
+
+        const preferredOrder = [
+            'System',
+            'System.Collections.Generic',
+            'System.ComponentModel.DataAnnotations',
+        ];
+        const ordered = [
+            ...preferredOrder.filter(ns => namespaces.has(ns)),
+            ...[...namespaces].filter(ns => !preferredOrder.includes(ns)).sort(),
+        ];
+
+        return ordered.map(ns => `using ${ns};`).join('\n') + '\n\n';
+    }
+
+    /*
+        Рекурсивно собирает системные пространства имён, необходимые для
+        класса и всех вложенных в него объектов.
+    */
+    private static collectNamespaces(currentClass: Class, namespaces: Set<string>): void {
+        currentClass.parameters?.forEach(param => {
+            const isCollection = param.multiplicity === Multiplicity.Collection;
+            const isIgnore = param.type !== Type.String;
+            const attribute = new Attribute(param.required, isCollection, false, isIgnore, param.maxLenght);
+
+            if (isCollection) {
+                namespaces.add('System.Collections.Generic');
+            }
+            if (!isIgnore && (attribute.required || attribute.minLength || attribute.maxLenght)) {
+                namespaces.add('System.ComponentModel.DataAnnotations');
+            }
+            if (param.type === Type.Date || param.type === Type.DateTime || param.type === Type.Guid) {
+                namespaces.add('System');
+            }
+        });
+
+        currentClass.enums?.forEach(currentEnum => {
+            const isCollection = currentEnum.multiplicity === Multiplicity.Collection;
+            const attribute = new Attribute(currentEnum.required, isCollection, true, false);
+
+            if (isCollection) {
+                namespaces.add('System.Collections.Generic');
+            }
+            if (attribute.required || attribute.minLength || attribute.maxLenght) {
+                namespaces.add('System.ComponentModel.DataAnnotations');
+            }
+        });
+
+        currentClass.objects?.forEach(object => {
+            const isCollection = object.multiplicity === Multiplicity.Collection;
+            const attribute = new Attribute(object.required, isCollection, true, false);
+
+            if (isCollection) {
+                namespaces.add('System.Collections.Generic');
+            }
+            if (attribute.required || attribute.minLength || attribute.maxLenght) {
+                namespaces.add('System.ComponentModel.DataAnnotations');
+            }
+
+            this.collectNamespaces(object, namespaces);
+        });
+    }
+
     private static generateParameters(parameters: Parameter[], dtoText: string, needComments: boolean): string {
         parameters.forEach(param => {
             const isCollection = param.multiplicity === Multiplicity.Collection;

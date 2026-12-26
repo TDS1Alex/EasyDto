@@ -16,6 +16,8 @@ export class GenerateDtoService {
                         includeEnumDeclarations,
                     );
                 });
+                // Системные пространства имён добавляются в начало результата.
+                dtoText = CSharpMapper.generateCSharpUsings(classes) + dtoText;
                 break;
 
             case Technology.JavaScript:
@@ -47,6 +49,8 @@ export class GenerateDtoService {
                         includeEnumDeclarations,
                     );
                 });
+                // Системные пространства имён добавляются в начало результата.
+                dtoText = CSharpMapper.generateCSharpUsings(classes) + dtoText;
                 break;
         }
 
