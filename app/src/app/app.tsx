@@ -54,7 +54,7 @@ const sections: SectionMeta[] = [
         id: 'rule-sets',
         label: 'Наборы правил',
         title: 'Наборы правил',
-        subtitle: 'Коллекции соответствий «описание → имя». Создавайте свои или обменивайтесь JSON-файлами.',
+        subtitle: 'Коллекции соответствий «описание → имя». Одному имени можно назначить несколько синонимов. Создавайте свои наборы или обменивайтесь JSON-файлами.',
         eyebrow: 'Библиотека',
         icon: 'layers',
         shortcut: '4',
@@ -105,7 +105,7 @@ function AppShell() {
     );
 
     // Наборы правил
-    const [ruleSets, setRuleSets] = usePersistentState<RuleSet[]>('easydto.ruleSets.v1', []);
+    const [ruleSets, setRuleSets] = usePersistentState<RuleSet[]>('easydto.ruleSets.v2', []);
     const [defaultRuleSetId, setDefaultRuleSetId] = usePersistentState(
         'easydto.rules.defaultId.v1',
         '',

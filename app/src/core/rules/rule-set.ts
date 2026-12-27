@@ -1,6 +1,6 @@
 export interface NameRule {
     id: string;
-    source: string;
+    sources: string[];
     target: string;
 }
 
@@ -15,7 +15,7 @@ export interface RuleSet {
 export type RuleMap = ReadonlyMap<string, string>;
 
 export const RULE_SET_FILE_FORMAT = 'easydto.rule-set';
-export const RULE_SET_FILE_VERSION = 1;
+export const RULE_SET_FILE_VERSION = 2;
 
 export function createRuleId(): string {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -24,8 +24,9 @@ export function createRuleId(): string {
     return `rule-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
-export function createRule(source = '', target = ''): NameRule {
-    return { id: createRuleId(), source, target };
+export function createRule(sources: string[] = [''], target = ''): NameRule {
+    const normalizedSources = sources.length > 0 ? [...sources] : [''];
+    return { id: createRuleId(), sources: normalizedSources, target };
 }
 
 export function createRuleSet(name: string, rules: NameRule[] = []): RuleSet {
@@ -42,7 +43,7 @@ export function createRuleSet(name: string, rules: NameRule[] = []): RuleSet {
 export function cloneRuleSet(ruleSet: RuleSet): RuleSet {
     return {
         ...ruleSet,
-        rules: ruleSet.rules.map(rule => ({ ...rule })),
+        rules: ruleSet.rules.map(rule => ({ ...rule, sources: [...rule.sources] })),
     };
 }
 
@@ -65,10 +66,16 @@ export function buildRuleMap(ruleSet: RuleSet | null | undefined): RuleMap | und
 
     const map = new Map<string, string>();
     for (const rule of ruleSet.rules) {
-        const source = normalizeRuleSource(rule.source);
         const target = rule.target.trim();
-        if (source !== '' && target !== '') {
-            map.set(source, target);
+        if (target === '') {
+            continue;
+        }
+
+        for (const rawSource of rule.sources) {
+            const source = normalizeRuleSource(rawSource);
+            if (source !== '') {
+                map.set(source, target);
+            }
         }
     }
 
@@ -97,7 +104,7 @@ export function serializeRuleSet(ruleSet: RuleSet): string {
         version: RULE_SET_FILE_VERSION,
         name: ruleSet.name,
         rules: ruleSet.rules.map(rule => ({
-            source: rule.source,
+            sources: rule.sources,
             target: rule.target,
         })),
     }, null, 2);
@@ -122,19 +129,22 @@ function parseRules(rawRules: unknown): NameRule[] {
     }
 
     const rules: NameRule[] = [];
-    const sources = new Set<string>();
+    const seenSources = new Set<string>();
 
     rawRules.forEach((rawRule, index) => {
         if (!rawRule || typeof rawRule !== 'object') {
             throw new Error(`Правило №${index + 1} имеет неверный формат.`);
         }
 
-        const item = rawRule as { source?: unknown; target?: unknown };
-        const source = typeof item.source === 'string' ? item.source.trim() : '';
+        const item = rawRule as { sources?: unknown; target?: unknown };
+        const sources = (Array.isArray(item.sources) ? item.sources : [])
+            .filter((value): value is string => typeof value === 'string')
+            .map(value => value.trim())
+            .filter(value => value !== '');
         const target = typeof item.target === 'string' ? item.target.trim() : '';
 
-        if (source === '') {
-            throw new Error(`У правила №${index + 1} не заполнено описание.`);
+        if (sources.length === 0) {
+            throw new Error(`У правила №${index + 1} не заполнено ни одного описания.`);
         }
 
         if (target === '') {
@@ -145,13 +155,15 @@ function parseRules(rawRules: unknown): NameRule[] {
             throw new Error(`Имя «${target}» в правиле №${index + 1} не является корректным идентификатором.`);
         }
 
-        const normalized = normalizeRuleSource(source);
-        if (sources.has(normalized)) {
-            throw new Error(`Описание «${source}» встречается в файле несколько раз.`);
+        for (const source of sources) {
+            const normalized = normalizeRuleSource(source);
+            if (seenSources.has(normalized)) {
+                throw new Error(`Описание «${source}» встречается в файле несколько раз.`);
+            }
+            seenSources.add(normalized);
         }
 
-        sources.add(normalized);
-        rules.push(createRule(source, target));
+        rules.push({ id: createRuleId(), sources, target });
     });
 
     return rules;

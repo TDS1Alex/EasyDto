@@ -41,7 +41,8 @@ export type IconName =
     | 'loader'
     | 'star'
     | 'upload'
-    | 'pencil';
+    | 'pencil'
+    | 'gripVertical';
 
 interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
     name: IconName;
@@ -273,6 +274,8 @@ function content(name: IconName): ReactNode {
                     <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
                 </>
             );
+        case 'gripVertical':
+            return <path d="M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01" />;
         default:
             return null;
     }

@@ -19,6 +19,14 @@ import {
     type RuleSet,
 } from '../../rules/rule-set';
 
+/*
+    Автопрокрутка списка правил при перетаскивании: когда курсор подходит
+    близко к верхней или нижней границе области, список прокручивается,
+    чтобы можно было унести правило в самое начало или в самый конец.
+*/
+const RULE_AUTO_SCROLL_EDGE = 44;
+const RULE_AUTO_SCROLL_SPEED = 14;
+
 interface RuleSetsProps {
     ruleSets: RuleSet[];
     defaultRuleSetId: string;
@@ -36,7 +44,7 @@ interface RuleSetEditorProps {
 }
 
 interface RuleError {
-    source?: string;
+    sources: Map<number, string>;
     target?: string;
 }
 
@@ -44,6 +52,11 @@ function RuleSetEditor({ initial, onSave, onClose }: RuleSetEditorProps) {
     const [draft, setDraft] = useState<RuleSet>(() =>
         initial ? cloneRuleSet(initial) : createRuleSet('', [createRule()]));
     const [showErrors, setShowErrors] = useState(false);
+    const [dragIndex, setDragIndex] = useState<number | null>(null);
+    const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+    const scrollRef = useRef<HTMLDivElement | null>(null);
+    const autoScrollDirRef = useRef<-1 | 0 | 1>(0);
+    const pointerRef = useRef<{ x: number; y: number } | null>(null);
 
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
@@ -55,6 +68,76 @@ function RuleSetEditor({ initial, onSave, onClose }: RuleSetEditorProps) {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [onClose]);
 
+    /*
+        Пока правило перетаскивается, следим за положением курсора. Если он
+        у верхней или нижней границы списка — плавно прокручиваем список и
+        заодно обновляем подсветку карточки под курсором.
+    */
+    useEffect(() => {
+        if (dragIndex === null) {
+            return;
+        }
+
+        let raf = 0;
+
+        const step = () => {
+            const element = scrollRef.current;
+            const direction = autoScrollDirRef.current;
+
+            if (element && direction !== 0) {
+                element.scrollTop += direction * RULE_AUTO_SCROLL_SPEED;
+
+                const pointer = pointerRef.current;
+                if (pointer) {
+                    const under = document.elementFromPoint(pointer.x, pointer.y);
+                    const item = under instanceof Element ? under.closest('.ed-rule-editor-item') : null;
+                    const index = item ? Number(item.getAttribute('data-rule-index')) : NaN;
+                    if (!Number.isNaN(index)) {
+                        setDragOverIndex(index);
+                    }
+                }
+            }
+
+            raf = requestAnimationFrame(step);
+        };
+
+        const handleWindowDragOver = (event: DragEvent) => {
+            const element = scrollRef.current;
+            if (!element) {
+                return;
+            }
+
+            const rect = element.getBoundingClientRect();
+            pointerRef.current = { x: event.clientX, y: event.clientY };
+
+            if (event.clientY - rect.top < RULE_AUTO_SCROLL_EDGE) {
+                autoScrollDirRef.current = -1;
+            } else if (rect.bottom - event.clientY < RULE_AUTO_SCROLL_EDGE) {
+                autoScrollDirRef.current = 1;
+            } else {
+                autoScrollDirRef.current = 0;
+            }
+        };
+
+        const stop = () => {
+            autoScrollDirRef.current = 0;
+            cancelAnimationFrame(raf);
+        };
+
+        window.addEventListener('dragover', handleWindowDragOver);
+        window.addEventListener('drop', stop);
+        window.addEventListener('dragend', stop);
+        raf = requestAnimationFrame(step);
+
+        return () => {
+            window.removeEventListener('dragover', handleWindowDragOver);
+            window.removeEventListener('drop', stop);
+            window.removeEventListener('dragend', stop);
+            cancelAnimationFrame(raf);
+            autoScrollDirRef.current = 0;
+        };
+    }, [dragIndex]);
+
     const validation = useMemo(() => {
         const nameError = draft.name.trim() === ''
             ? 'Введите название набора.'
@@ -64,21 +147,27 @@ function RuleSetEditor({ initial, onSave, onClose }: RuleSetEditorProps) {
 
         const sourceCounts = new Map<string, number>();
         draft.rules.forEach(rule => {
-            const normalized = normalizeRuleSource(rule.source);
-            if (normalized !== '') {
-                sourceCounts.set(normalized, (sourceCounts.get(normalized) ?? 0) + 1);
-            }
+            rule.sources.forEach(source => {
+                const normalized = normalizeRuleSource(source);
+                if (normalized !== '') {
+                    sourceCounts.set(normalized, (sourceCounts.get(normalized) ?? 0) + 1);
+                }
+            });
         });
 
         const ruleErrors = new Map<string, RuleError>();
         draft.rules.forEach(rule => {
-            const error: RuleError = {};
+            const sourceErrors = new Map<number, string>();
 
-            if (rule.source.trim() === '') {
-                error.source = 'Укажите описание.';
-            } else if ((sourceCounts.get(normalizeRuleSource(rule.source)) ?? 0) > 1) {
-                error.source = 'Такое описание уже есть.';
-            }
+            rule.sources.forEach((source, sourceIndex) => {
+                if (source.trim() === '') {
+                    sourceErrors.set(sourceIndex, 'Укажите описание.');
+                } else if ((sourceCounts.get(normalizeRuleSource(source)) ?? 0) > 1) {
+                    sourceErrors.set(sourceIndex, 'Такое описание уже есть.');
+                }
+            });
+
+            const error: RuleError = { sources: sourceErrors };
 
             if (rule.target.trim() === '') {
                 error.target = 'Укажите имя.';
@@ -86,7 +175,7 @@ function RuleSetEditor({ initial, onSave, onClose }: RuleSetEditorProps) {
                 error.target = 'Латиница, цифры и _, начиная с буквы.';
             }
 
-            if (error.source || error.target) {
+            if (sourceErrors.size > 0 || error.target) {
                 ruleErrors.set(rule.id, error);
             }
         });
@@ -103,10 +192,40 @@ function RuleSetEditor({ initial, onSave, onClose }: RuleSetEditorProps) {
         };
     }, [draft]);
 
-    const updateRule = (id: string, patch: Partial<{ source: string; target: string }>) => {
+    const updateRuleTarget = (id: string, target: string) => {
         setDraft(current => ({
             ...current,
-            rules: current.rules.map(rule => rule.id === id ? { ...rule, ...patch } : rule),
+            rules: current.rules.map(rule => rule.id === id ? { ...rule, target } : rule),
+        }));
+    };
+
+    const updateRuleSource = (id: string, sourceIndex: number, value: string) => {
+        setDraft(current => ({
+            ...current,
+            rules: current.rules.map(rule => rule.id === id
+                ? { ...rule, sources: rule.sources.map((source, index) => index === sourceIndex ? value : source) }
+                : rule),
+        }));
+    };
+
+    const addRuleSource = (id: string) => {
+        setDraft(current => ({
+            ...current,
+            rules: current.rules.map(rule => rule.id === id
+                ? { ...rule, sources: [...rule.sources, ''] }
+                : rule),
+        }));
+    };
+
+    const removeRuleSource = (id: string, sourceIndex: number) => {
+        setDraft(current => ({
+            ...current,
+            rules: current.rules.map(rule => {
+                if (rule.id !== id || rule.sources.length <= 1) {
+                    return rule;
+                }
+                return { ...rule, sources: rule.sources.filter((_, index) => index !== sourceIndex) };
+            }),
         }));
     };
 
@@ -121,6 +240,18 @@ function RuleSetEditor({ initial, onSave, onClose }: RuleSetEditorProps) {
         }));
     };
 
+    const moveRule = (from: number | null, to: number) => {
+        if (from === null || from === to) {
+            return;
+        }
+        setDraft(current => {
+            const rules = [...current.rules];
+            const [moved] = rules.splice(from, 1);
+            rules.splice(to, 0, moved);
+            return { ...current, rules };
+        });
+    };
+
     const handleSave = () => {
         if (!validation.valid) {
             setShowErrors(true);
@@ -132,7 +263,7 @@ function RuleSetEditor({ initial, onSave, onClose }: RuleSetEditorProps) {
             name: draft.name.trim(),
             rules: draft.rules.map(rule => ({
                 ...rule,
-                source: rule.source.trim(),
+                sources: rule.sources.map(source => source.trim()).filter(source => source !== ''),
                 target: rule.target.trim(),
             })),
             updatedAt: new Date().toISOString(),
@@ -175,7 +306,9 @@ function RuleSetEditor({ initial, onSave, onClose }: RuleSetEditorProps) {
                         <div>
                             <span className="ed-settings-title">Правила</span>
                             <p className="ed-settings-desc">
-                                Описание в строке DTO → имя поля. Совпадение по полному описанию.
+                                Одному имени можно сопоставить несколько описаний-синонимов.
+                                Совпадение по полному описанию. Карточки можно перетаскивать
+                                за ручку, чтобы менять порядок.
                             </p>
                         </div>
                         <Button size="sm" variant="ghost" icon="plus" onClick={addRule}>
@@ -183,55 +316,125 @@ function RuleSetEditor({ initial, onSave, onClose }: RuleSetEditorProps) {
                         </Button>
                     </div>
 
-                    <div className="ed-rule-editor">
-                        <div className="ed-rule-editor-labels" aria-hidden="true">
-                            <span />
-                            <span>Описание</span>
-                            <span />
-                            <span>Имя</span>
-                            <span />
-                        </div>
-
+                    <div className="ed-rule-editor" ref={scrollRef}>
                         {draft.rules.length === 0 && (
                             <div className="ed-rule-editor-empty">
-                                Нет правил. Добавьте первую пару «описание → имя».
+                                Нет правил. Добавьте первое соответствие «описание → имя».
                             </div>
                         )}
 
                         {draft.rules.map((rule, index) => {
                             const error = validation.ruleErrors.get(rule.id);
+                            const isDragging = dragIndex === index;
+                            const isDropTarget = dragIndex !== null && dragOverIndex === index && dragIndex !== index;
                             return (
-                                <div className="ed-rule-editor-row" key={rule.id}>
-                                    <span className="ed-rule-editor-index">{index + 1}</span>
-                                    <div className="ed-rule-editor-field">
-                                        <input
-                                            className={`ed-input${showErrors && error?.source ? ' is-invalid' : ''}`}
-                                            value={rule.source}
-                                            placeholder="дата начала"
-                                            aria-label={`Описание правила ${index + 1}`}
-                                            onChange={event => updateRule(rule.id, { source: event.target.value })}
+                                <div
+                                    className={`ed-rule-editor-item${isDragging ? ' is-dragging' : ''}${isDropTarget ? ' is-drop-target' : ''}`}
+                                    key={rule.id}
+                                    data-rule-index={index}
+                                    onDragOver={event => {
+                                        if (dragIndex === null) {
+                                            return;
+                                        }
+                                        event.preventDefault();
+                                        event.dataTransfer.dropEffect = 'move';
+                                        if (dragOverIndex !== index) {
+                                            setDragOverIndex(index);
+                                        }
+                                    }}
+                                    onDrop={event => {
+                                        event.preventDefault();
+                                        moveRule(dragIndex, index);
+                                        pointerRef.current = null;
+                                        setDragIndex(null);
+                                        setDragOverIndex(null);
+                                    }}
+                                >
+                                    <div className="ed-rule-editor-item-head">
+                                        <span
+                                            className="ed-rule-editor-handle"
+                                            role="button"
+                                            tabIndex={-1}
+                                            draggable
+                                            title="Перетащите, чтобы изменить порядок"
+                                            aria-label={`Перетащить правило ${index + 1}`}
+                                            onDragStart={event => {
+                                                setDragIndex(index);
+                                                event.dataTransfer.effectAllowed = 'move';
+                                                event.dataTransfer.setData('text/plain', rule.id);
+                                                const item = event.currentTarget.closest('.ed-rule-editor-item');
+                                                if (item instanceof HTMLElement) {
+                                                    event.dataTransfer.setDragImage(item, 16, 16);
+                                                }
+                                            }}
+                                            onDragEnd={() => {
+                                                pointerRef.current = null;
+                                                setDragIndex(null);
+                                                setDragOverIndex(null);
+                                            }}
+                                        >
+                                            <Icon name="gripVertical" size={16} />
+                                        </span>
+                                        <span className="ed-rule-editor-index">{index + 1}</span>
+                                        <span className="ed-rule-editor-caption">Описания (синонимы)</span>
+                                        <IconButton
+                                            icon="trash"
+                                            label={`Удалить правило ${index + 1}`}
+                                            tone="danger"
+                                            onClick={() => removeRule(rule.id)}
                                         />
-                                        {showErrors && error?.source && <span className="ed-field-error">{error.source}</span>}
                                     </div>
-                                    <span className="ed-rule-editor-arrow">
-                                        <Icon name="arrowRight" size={14} />
-                                    </span>
-                                    <div className="ed-rule-editor-field">
-                                        <input
-                                            className={`ed-input${showErrors && error?.target ? ' is-invalid' : ''}`}
-                                            value={rule.target}
-                                            placeholder="StartDate"
-                                            aria-label={`Имя правила ${index + 1}`}
-                                            onChange={event => updateRule(rule.id, { target: event.target.value })}
-                                        />
-                                        {showErrors && error?.target && <span className="ed-field-error">{error.target}</span>}
+
+                                    <div className="ed-rule-editor-sources">
+                                        {rule.sources.map((source, sourceIndex) => {
+                                            const sourceError = error?.sources.get(sourceIndex);
+                                            return (
+                                                <div className="ed-rule-editor-source-row" key={sourceIndex}>
+                                                    <div className="ed-rule-editor-field">
+                                                        <input
+                                                            className={`ed-input${showErrors && sourceError ? ' is-invalid' : ''}`}
+                                                            value={source}
+                                                            placeholder="дата начала"
+                                                            aria-label={`Описание ${sourceIndex + 1} правила ${index + 1}`}
+                                                            onChange={event => updateRuleSource(rule.id, sourceIndex, event.target.value)}
+                                                        />
+                                                        {showErrors && sourceError && <span className="ed-field-error">{sourceError}</span>}
+                                                    </div>
+                                                    <IconButton
+                                                        icon="x"
+                                                        label={`Удалить описание ${sourceIndex + 1}`}
+                                                        onClick={() => removeRuleSource(rule.id, sourceIndex)}
+                                                        disabled={rule.sources.length <= 1}
+                                                    />
+                                                </div>
+                                            );
+                                        })}
+
+                                        <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            icon="plus"
+                                            onClick={() => addRuleSource(rule.id)}
+                                        >
+                                            Добавить синоним
+                                        </Button>
                                     </div>
-                                    <IconButton
-                                        icon="trash"
-                                        label={`Удалить правило ${index + 1}`}
-                                        tone="danger"
-                                        onClick={() => removeRule(rule.id)}
-                                    />
+
+                                    <div className="ed-rule-editor-target">
+                                        <span className="ed-rule-editor-arrow" aria-hidden="true">
+                                            <Icon name="arrowRight" size={14} />
+                                        </span>
+                                        <div className="ed-rule-editor-field">
+                                            <input
+                                                className={`ed-input${showErrors && error?.target ? ' is-invalid' : ''}`}
+                                                value={rule.target}
+                                                placeholder="StartDate"
+                                                aria-label={`Имя правила ${index + 1}`}
+                                                onChange={event => updateRuleTarget(rule.id, event.target.value)}
+                                            />
+                                            {showErrors && error?.target && <span className="ed-field-error">{error.target}</span>}
+                                        </div>
+                                    </div>
                                 </div>
                             );
                         })}
@@ -403,7 +606,8 @@ function RuleSets({
                     </span>
                     <h2>Пока нет наборов правил</h2>
                     <p>
-                        Набор — это список соответствий «описание → имя». Создайте свой
+                        Набор — это список соответствий «описание → имя». Одному имени можно
+                        сопоставить несколько описаний-синонимов. Создайте свой набор
                         или импортируйте JSON-файл, полученный от коллеги.
                     </p>
                     <div className="ed-rules-empty-actions">
@@ -451,8 +655,8 @@ function RuleSets({
                                 <div className="ed-rule-preview">
                                     {ruleSet.rules.slice(0, 5).map(rule => (
                                         <div className="ed-rule-preview-row" key={rule.id}>
-                                            <span className="ed-rule-source" title={rule.source}>
-                                                {rule.source}
+                                            <span className="ed-rule-source" title={rule.sources.join(', ')}>
+                                                {rule.sources.join(', ')}
                                             </span>
                                             <Icon name="arrowRight" size={12} />
                                             <span className="ed-rule-target" title={rule.target}>
