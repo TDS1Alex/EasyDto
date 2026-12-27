@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { DtoGenerator, EnumGenerator, Hints, RuleSets, Settings, TrainAi } from '../core/sections';
+import { type GeneratedFile } from '../core/models';
 import type { RuleSet } from '../core/rules/rule-set';
 import { Icon, type IconName } from '../ui/icons';
 import { ToastProvider } from '../ui/toast';
@@ -120,7 +121,7 @@ function AppShell() {
     const [commentsEnabled, setCommentsEnabled] = usePersistentState('easydto.dto.comments', false);
     const [isNameExist, setIsNameExist] = usePersistentState('easydto.dto.readyNames.v2', false);
     const [textAreaDtoGeneratorValue, setTextAreaDtoGeneratorValue] = usePersistentState('easydto.dto.input', '');
-    const [outputValue, setOutputValue] = usePersistentState('easydto.dto.output', '');
+    const [outputFiles, setOutputFiles] = usePersistentState<GeneratedFile[]>('easydto.dto.output.v2', []);
     const [textAreaTrainAiValue, setTextAreaTrainAiValue] = usePersistentState('easydto.train.input', '');
 
     // Черновики генератора перечислений
@@ -357,8 +358,8 @@ function AppShell() {
                                 setIsNameExist={setIsNameExist}
                                 textAreaValue={textAreaDtoGeneratorValue}
                                 setTextAreaValue={setTextAreaDtoGeneratorValue}
-                                outputValue={outputValue}
-                                setOutputValue={setOutputValue}
+                                outputFiles={outputFiles}
+                                setOutputFiles={setOutputFiles}
                                 settings={settings}
                                 onUpdateSettings={updateSettings}
                                 apiStatus={apiHealth.status}

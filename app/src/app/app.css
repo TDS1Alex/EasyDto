@@ -810,8 +810,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
-    gap: 14px 20px;
-    padding: 15px 18px;
+    gap: 11px 16px;
+    padding: 11px 14px;
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     background: var(--surface);
@@ -838,9 +838,11 @@
 
 .ed-config-switches {
     display: flex;
-    flex-direction: column;
-    gap: 1px;
-    flex: 1 1 190px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    flex: 1 1 320px;
     min-width: 0;
 }
 
@@ -1114,6 +1116,177 @@
 
 .tok-attr {
     color: var(--tok-attr);
+}
+
+/* Сворачиваемые настройки генератора */
+
+.ed-config-toggle {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    color: var(--text-2);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    text-align: left;
+    transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.ed-config-toggle:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-2);
+}
+
+.ed-config-toggle-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--accent-2);
+    background: var(--surface-2);
+}
+
+.ed-config-toggle-title {
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.ed-config-summary {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.ed-config-chip {
+    overflow: hidden;
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--text-2);
+    background: var(--surface-2);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.ed-config-chip--accent {
+    color: var(--accent-2);
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+}
+
+.ed-config-chevron {
+    display: grid;
+    place-items: center;
+    margin-left: auto;
+    color: var(--text-3);
+    transition: transform 0.18s ease;
+}
+
+.ed-config-chevron.is-open {
+    transform: rotate(180deg);
+}
+
+/* Сгенерированные файлы: вкладки + единое поле кода (одна DTO — один файл) */
+
+.ed-result {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.ed-result-tabs {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    background: color-mix(in srgb, var(--surface-2) 40%, transparent);
+}
+
+.ed-result-tablist {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.ed-result-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    max-width: 260px;
+    height: 30px;
+    padding: 0 11px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: var(--text-3);
+    background: transparent;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.ed-result-tab span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ed-result-tab svg {
+    flex: 0 0 auto;
+    color: var(--text-3);
+}
+
+.ed-result-tab:hover {
+    color: var(--text);
+    background: var(--surface-2);
+}
+
+.ed-result-tab.is-active {
+    color: var(--text);
+    border-color: var(--border);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+}
+
+.ed-result-tab.is-active svg {
+    color: var(--accent-2);
+}
+
+.ed-result-tabactions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex: 0 0 auto;
+}
+
+.ed-result-tabactions .ed-btn {
+    height: 30px;
+}
+
+.ed-result-code {
+    flex: 1;
+    min-height: 0;
 }
 
 /* Empty / loading */
@@ -2121,8 +2294,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 14px;
-    min-height: 56px;
-    padding: 8px 14px 8px 16px;
+    min-height: 46px;
+    padding: 6px 12px 6px 14px;
     overflow: hidden;
     border: 1px solid var(--border);
     border-radius: 12px;

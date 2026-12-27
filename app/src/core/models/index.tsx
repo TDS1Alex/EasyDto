@@ -5,6 +5,7 @@ export * from './classes/enum-value';
 export * from './classes/attribute';
 export * from './classes/parameter';
 export * from './classes/validation-result';
+export * from './classes/generated-file';
 
 //Перечисления
 export * from './enums/multiplicity';

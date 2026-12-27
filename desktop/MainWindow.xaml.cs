@@ -1,4 +1,7 @@
+using System.Collections.Specialized;
 using System.IO;
+using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Windows;
 using EasyDTO.Services;
@@ -131,6 +134,8 @@ public partial class MainWindow : Window
         core.Settings.AreDefaultContextMenusEnabled = false;
         core.Settings.IsZoomControlEnabled = false;
         core.DownloadStarting += OnDownloadStarting;
+        core.Settings.IsWebMessageEnabled = true;
+        core.WebMessageReceived += OnWebMessageReceived;
 
         core.SetVirtualHostNameToFolderMapping(
             VirtualHostName,
@@ -179,6 +184,118 @@ public partial class MainWindow : Window
         catch (Exception)
         {
             // Интерфейс уже загружен; статус всё равно обновится периодической проверкой.
+        }
+    }
+
+    /*
+        Интерфейс может попросить положить сгенерированные файлы в буфер
+        обмена как файлы (список файлов), чтобы пользователь вставил их
+        в рабочую папку проводника. Файлы пишутся во временный каталог,
+        затем формируется CF_HDROP-список буфера обмена.
+    */
+    private void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(args.WebMessageAsJson);
+            var root = document.RootElement;
+
+            if (!root.TryGetProperty("type", out var typeElement) ||
+                typeElement.GetString() != "easydto:copy-files" ||
+                !root.TryGetProperty("files", out var filesElement) ||
+                filesElement.ValueKind != JsonValueKind.Array)
+            {
+                return;
+            }
+
+            var directory = Path.Combine(
+                Path.GetTempPath(),
+                "EasyDTO",
+                "clipboard",
+                DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
+            Directory.CreateDirectory(directory);
+
+            var fileDropList = new StringCollection();
+            var utf8 = new UTF8Encoding(false);
+
+            foreach (var file in filesElement.EnumerateArray())
+            {
+                if (!file.TryGetProperty("name", out var nameElement) ||
+                    !file.TryGetProperty("content", out var contentElement))
+                {
+                    continue;
+                }
+
+                var name = SanitizeFileName(nameElement.GetString());
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    continue;
+                }
+
+                var path = Path.Combine(directory, name);
+                File.WriteAllText(path, contentElement.GetString() ?? string.Empty, utf8);
+                fileDropList.Add(path);
+            }
+
+            if (fileDropList.Count == 0)
+            {
+                PostCopyResult(false, 0);
+                return;
+            }
+
+            SetClipboardFileDropList(fileDropList);
+            PostCopyResult(true, fileDropList.Count);
+        }
+        catch (Exception)
+        {
+            PostCopyResult(false, 0);
+        }
+    }
+
+    private static string SanitizeFileName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return string.Empty;
+        }
+
+        var invalidChars = Path.GetInvalidFileNameChars();
+        var sanitized = string.Concat(name.Trim().Select(ch => invalidChars.Contains(ch) ? '_' : ch));
+        return sanitized.Trim().TrimEnd('.');
+    }
+
+    private static void SetClipboardFileDropList(StringCollection files)
+    {
+        // Буфер обмена может быть занят другим процессом — пробуем несколько раз.
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                Clipboard.SetFileDropList(files);
+                return;
+            }
+            catch (Exception) when (attempt < 4)
+            {
+                Thread.Sleep(60);
+            }
+        }
+    }
+
+    private void PostCopyResult(bool ok, int count)
+    {
+        if (!_webViewReady || WebView.CoreWebView2 is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var payload = JsonSerializer.Serialize(new { type = "easydto:copy-files-result", ok, count });
+            WebView.CoreWebView2.PostWebMessageAsJson(payload);
+        }
+        catch (Exception)
+        {
+            // Уведомление не критично: интерфейс покажет результат оптимистично.
         }
     }
 

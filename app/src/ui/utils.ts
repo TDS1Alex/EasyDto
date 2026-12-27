@@ -69,3 +69,41 @@ export async function copyText(text: string): Promise<boolean> {
         area.remove();
     }
 }
+
+/*
+    Файл для копирования в буфер обмена (как файл, а не как текст).
+*/
+export interface ClipboardFile {
+    name: string;
+    content: string;
+}
+
+interface WebViewBridge {
+    postMessage: (message: unknown) => void;
+    addEventListener: (type: 'message', listener: (event: MessageEvent) => void) => void;
+    removeEventListener: (type: 'message', listener: (event: MessageEvent) => void) => void;
+}
+
+/*
+    Мост WebView2. В desktop-оболочке EasyDTO интерфейс загружается в
+    WebView2, поэтому window.chrome.webview доступен. Через него можно
+    попросить нативную оболочку положить файлы в буфер обмена в виде
+    списка файлов (чтобы их можно было вставить в проводник).
+*/
+export function getWebViewBridge(): WebViewBridge | null {
+    const bridge = (window as unknown as { chrome?: { webview?: WebViewBridge } }).chrome?.webview;
+    return bridge && typeof bridge.postMessage === 'function' ? bridge : null;
+}
+
+/*
+    Просит desktop-оболочку скопировать файлы в буфер обмена как файлы.
+    Возвращает false, если мост недоступен (например, в обычном браузере).
+*/
+export function requestCopyFilesToClipboard(files: ClipboardFile[]): boolean {
+    const bridge = getWebViewBridge();
+    if (!bridge) {
+        return false;
+    }
+    bridge.postMessage({ type: 'easydto:copy-files', files });
+    return true;
+}

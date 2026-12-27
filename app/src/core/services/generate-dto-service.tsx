@@ -1,4 +1,4 @@
-import { Class, Enum, Technology } from "../models";
+import { Class, Enum, GeneratedFile, Technology } from "../models";
 import { CSharpMapper, GrpcMapper, JavaScriptMapper } from "../mappers";
 
 export class GenerateDtoService {
@@ -65,6 +65,86 @@ export class GenerateDtoService {
         }
 
         return dtoText;
+    }
+
+    /*
+        Генерация результата как набора отдельных файлов: на одну DTO —
+        один файл (по код-стайлу команды). Имя файла равно имени объекта.
+
+        Разделение на файлы применяется только к C# и TypeScript.
+        Для C# каждый файл получает собственные using-и (рассчитанные
+        по этому классу) и пространство имён. Для gRPC результат остаётся
+        единым proto-файлом.
+    */
+    public static generateDtoFiles(
+        classes: Class[],
+        technology: Technology,
+        needComments: boolean,
+        includeEnumDeclarations: boolean = true,
+        namespace: string = '',
+    ): GeneratedFile[] {
+        switch (technology) {
+            case Technology.CSharp:
+                return classes.map(currentClass =>
+                    this.createCSharpFile(currentClass, needComments, includeEnumDeclarations, namespace));
+
+            case Technology.JavaScript:
+                return classes.map(currentClass => {
+                    const name = currentClass.name;
+                    const content = JavaScriptMapper.generateJavaScriptDto(
+                        currentClass,
+                        '',
+                        includeEnumDeclarations,
+                    );
+                    return new GeneratedFile(name, `${this.sanitizeFileName(name)}.ts`, content);
+                });
+
+            case Technology.Grpc: {
+                // gRPC сохраняет прежнее поведение — единый proto-файл.
+                const content = this.generateAllDto(
+                    classes,
+                    technology,
+                    needComments,
+                    includeEnumDeclarations,
+                    namespace,
+                );
+                const name = classes[0]?.name ?? 'dto';
+                return [new GeneratedFile(name, `${this.sanitizeFileName(name)}.proto`, content)];
+            }
+
+            default:
+                return classes.map(currentClass =>
+                    this.createCSharpFile(currentClass, needComments, includeEnumDeclarations, namespace));
+        }
+    }
+
+    private static createCSharpFile(
+        currentClass: Class,
+        needComments: boolean,
+        includeEnumDeclarations: boolean,
+        namespace: string,
+    ): GeneratedFile {
+        const name = CSharpMapper.capitalizeFirstLetter(currentClass.name);
+        const body = CSharpMapper.generateCSharpDto(
+            currentClass,
+            '',
+            needComments,
+            includeEnumDeclarations,
+        );
+        // Для каждого файла — только те using-и, что нужны этому классу.
+        const content = CSharpMapper.applyNamespace(
+            CSharpMapper.generateCSharpUsings([currentClass]) + body,
+            namespace,
+        );
+        return new GeneratedFile(name, `${this.sanitizeFileName(name)}.cs`, content);
+    }
+
+    /*
+        Убирает символы, недопустимые в имени файла Windows.
+        Пробелы сохраняются — имя файла должно совпадать с именем объекта.
+    */
+    private static sanitizeFileName(name: string): string {
+        return name.replace(/[\\/:*?"<>|]/g, '').trim();
     }
 
     /*

@@ -241,7 +241,7 @@ export class CSharpMapper {
         Имена и комментарии всегда начинаются с заглавной буквы,
         даже если во входном описании они записаны со строчной.
     */
-    private static capitalizeFirstLetter(value: string | null | undefined): string {
+    public static capitalizeFirstLetter(value: string | null | undefined): string {
         const text = (value ?? '').trim();
         if (text === '') {
             return text;
