@@ -4,6 +4,15 @@ import { AiService } from "./ai-service";
 import { EnumService } from "./enum-service";
 import { StringSearchService } from "./string-search-service";
 
+/*
+    Фрагмент описания: либо уже разрешённый перевод из набора правил
+    (resolved = true), либо часть, которую нужно перевести ИИ.
+*/
+interface NameSegment {
+    resolved: boolean;
+    text: string;
+}
+
 export class CreateClassOrParameterService {
 
     public static async createDefaultClass(comment: string, rules?: RuleMap, isNameExist: boolean = false): Promise<Class> {
@@ -13,13 +22,7 @@ export class CreateClassOrParameterService {
                 return new Class(comment, false, Multiplicity.Singular, comment, 0);
             }
 
-            const ruleName = rules?.get(normalizeRuleSource(comment));
-            if (ruleName) {
-                return new Class(ruleName, false, Multiplicity.Singular, comment, 0);
-            }
-
-            let translatedName = await AiService.translateName(comment);
-            translatedName = this.mergeWords(translatedName);
+            const translatedName = await this.resolveName(comment, rules);
             return new Class(translatedName, false, Multiplicity.Singular, comment, 0);
         }
         return new Class("DefaultName", false, Multiplicity.Singular, "DefaultName", 0);
@@ -117,11 +120,8 @@ export class CreateClassOrParameterService {
         let name = explicitName.trim();
 
         if (!name) {
-            const ruleName = rules?.get(normalizeRuleSource(comment));
-            if (ruleName) {
-                name = ruleName;
-            } else if (comment) {
-                name = this.mergeWords(await AiService.translateName(comment));
+            if (comment) {
+                name = await this.resolveName(comment, rules);
             } else {
                 name = 'Enum';
             }
@@ -167,13 +167,82 @@ export class CreateClassOrParameterService {
             return explicitName;
         }
 
-        const ruleName = rules?.get(normalizeRuleSource(comment));
-        if (ruleName) {
-            return ruleName;
+        return this.resolveName(comment, rules);
+    }
+
+    /*
+        Определяет имя по описанию с учётом набора правил.
+        Если всё описание целиком есть в наборе — берётся его перевод.
+        Иначе описание разбивается на слова, самые длинные фрагменты,
+        найденные в наборе, берутся из набора, а остальные части
+        переводятся ИИ. Найденное и переведённое склеиваются в одно имя.
+    */
+    private static async resolveName(comment: string, rules?: RuleMap): Promise<string> {
+        const wholeRule = rules?.get(normalizeRuleSource(comment));
+        if (wholeRule) {
+            return wholeRule;
         }
 
-        const translatedName = await AiService.translateName(comment);
-        return this.mergeWords(translatedName);
+        const words = comment.split(/\s+/).filter(word => word !== '');
+        const segments = rules ? this.splitByRules(words, rules) : [];
+
+        // Нет правил или ни один фрагмент не найден — переводим описание
+        // целиком, как раньше.
+        if (segments.every(segment => !segment.resolved)) {
+            return this.mergeWords(await AiService.translateName(comment));
+        }
+
+        const parts: string[] = [];
+        for (const segment of segments) {
+            if (segment.resolved) {
+                parts.push(segment.text);
+            } else {
+                parts.push(this.mergeWords(await AiService.translateName(segment.text)));
+            }
+        }
+        return this.removePunctuationMarks(parts.join(''));
+    }
+
+    /*
+        Разбивает слова описания на фрагменты. Для каждой позиции ищется
+        самое длинное совпадение в наборе правил (фразы из нескольких слов
+        тоже поддерживаются). Подряд идущие слова без совпадений
+        объединяются в один фрагмент для перевода.
+    */
+    private static splitByRules(words: string[], rules: RuleMap): NameSegment[] {
+        const segments: NameSegment[] = [];
+        let index = 0;
+
+        while (index < words.length) {
+            let matchEnd = -1;
+            let matchTarget: string | undefined;
+
+            for (let end = words.length - 1; end >= index; end--) {
+                const candidate = normalizeRuleSource(words.slice(index, end + 1).join(' '));
+                const target = rules.get(candidate);
+                if (target) {
+                    matchEnd = end;
+                    matchTarget = target;
+                    break;
+                }
+            }
+
+            if (matchEnd >= 0) {
+                segments.push({ resolved: true, text: matchTarget! });
+                index = matchEnd + 1;
+                continue;
+            }
+
+            const lastSegment = segments[segments.length - 1];
+            if (lastSegment && !lastSegment.resolved) {
+                lastSegment.text = `${lastSegment.text} ${words[index]}`;
+            } else {
+                segments.push({ resolved: false, text: words[index] });
+            }
+            index++;
+        }
+
+        return segments;
     }
 
     private static mergeWords(translatedName: string): string {

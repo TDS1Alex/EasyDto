@@ -64,7 +64,8 @@ export class GenerateDtoService {
                 break;
         }
 
-        return dtoText;
+        // Файл не должен заканчиваться пустыми строками.
+        return this.trimTrailingBlankLines(dtoText);
     }
 
     /*
@@ -96,7 +97,11 @@ export class GenerateDtoService {
                         '',
                         includeEnumDeclarations,
                     );
-                    return new GeneratedFile(name, `${this.sanitizeFileName(name)}.ts`, content);
+                    return new GeneratedFile(
+                        name,
+                        `${this.sanitizeFileName(name)}.ts`,
+                        this.trimTrailingBlankLines(content),
+                    );
                 });
 
             case Technology.Grpc: {
@@ -132,11 +137,10 @@ export class GenerateDtoService {
             includeEnumDeclarations,
         );
         // Для каждого файла — только те using-и, что нужны этому классу.
-        const content = CSharpMapper.applyNamespace(
-            CSharpMapper.generateCSharpUsings([currentClass]) + body,
-            namespace,
-        );
-        return new GeneratedFile(name, `${this.sanitizeFileName(name)}.cs`, content);
+        // Порядок: using-и, затем namespace, затем тело класса.
+        const content = CSharpMapper.generateCSharpUsings([currentClass])
+            + CSharpMapper.applyNamespace(body, namespace);
+        return new GeneratedFile(name, `${this.sanitizeFileName(name)}.cs`, this.trimTrailingBlankLines(content));
     }
 
     /*
@@ -145,6 +149,16 @@ export class GenerateDtoService {
     */
     private static sanitizeFileName(name: string): string {
         return name.replace(/[\\/:*?"<>|]/g, '').trim();
+    }
+
+    /*
+        Убирает пустые строки в конце сгенерированного файла: содержимое
+        должно заканчиваться единственным переводом строки после последней
+        закрывающей скобки.
+    */
+    private static trimTrailingBlankLines(text: string): string {
+        const trimmed = text.replace(/\s+$/, '');
+        return trimmed === '' ? '' : `${trimmed}\n`;
     }
 
     /*

@@ -173,11 +173,20 @@ export function Kbd({ children }: { children: ReactNode }) {
 interface CopyButtonProps {
     value: string;
     label?: string;
+    title?: string;
+    iconOnly?: boolean;
     size?: ButtonSize;
     variant?: ButtonVariant;
 }
 
-export function CopyButton({ value, label = 'Копировать', size = 'sm', variant = 'ghost' }: CopyButtonProps) {
+export function CopyButton({
+    value,
+    label = 'Копировать',
+    title,
+    iconOnly = false,
+    size = 'sm',
+    variant = 'ghost',
+}: CopyButtonProps) {
     const toast = useToast();
     const [copied, setCopied] = useState(false);
 
@@ -195,6 +204,17 @@ export function CopyButton({ value, label = 'Копировать', size = 'sm',
             });
         }
     };
+
+    if (iconOnly) {
+        return (
+            <IconButton
+                icon={copied ? 'check' : 'copy'}
+                label={copied ? 'Скопировано' : (title ?? label)}
+                onClick={handleCopy}
+                disabled={!value}
+            />
+        );
+    }
 
     return (
         <Button

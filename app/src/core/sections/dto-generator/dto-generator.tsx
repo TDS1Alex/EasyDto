@@ -752,9 +752,8 @@ function DtoGenerator({
                                     <div className="ed-result-tabactions">
                                         <CopyButton
                                             value={activeFile.content}
-                                            label="Копировать"
-                                            size="sm"
-                                            variant="ghost"
+                                            title={`Копировать ${activeFile.fileName}`}
+                                            iconOnly
                                         />
                                         <IconButton
                                             icon="download"
