@@ -3,6 +3,8 @@ import { JavaScriptType } from "./javascript-type";
 
 export const JavaScriptTypeDict: {[key in Type]: JavaScriptType} = {
     [Type.Number]: JavaScriptType.Number,
+    [Type.Float]: JavaScriptType.Number,
+    [Type.Decimal]: JavaScriptType.Number,
     [Type.String]: JavaScriptType.String,
     [Type.Bool]: JavaScriptType.Boolean,
     [Type.DateTime]: JavaScriptType.DateTime,

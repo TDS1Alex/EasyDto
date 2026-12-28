@@ -16,7 +16,7 @@ import {
     requestCopyFilesToClipboard,
 } from '../../../ui/utils';
 import { type UiSettings } from '../../../ui/preferences';
-import { CreateClassOrParameterService, EnumService, GenerateDtoService, StringSearchService } from '../../services';
+import { CreateClassOrParameterService, EnumService, GenerateDtoService, StringSearchService, TableCleanupService } from '../../services';
 import { Class, GeneratedFile, TechnologyDict } from '../../models';
 import { buildRuleMap, type RuleSet } from '../../rules/rule-set';
 
@@ -209,6 +209,30 @@ function DtoGenerator({
     const handleClear = () => {
         setTextAreaValue('');
         setOutputFiles([]);
+    };
+
+    // Убирает мусор, который попадает при копировании таблицы из СА:
+    // пустые строки, ссылки, пояснения и значения перечислений.
+    const handleCleanup = () => {
+        const cleaned = TableCleanupService.cleanup(textAreaValue);
+        if (cleaned.trim() === '') {
+            toast.push({
+                kind: 'info',
+                title: 'Нечего очищать',
+                message: 'Вставьте таблицу из СА, чтобы убрать лишние строки.',
+            });
+            return;
+        }
+
+        const removed = countLines(textAreaValue) - countLines(cleaned);
+        setTextAreaValue(cleaned);
+        toast.push({
+            kind: 'success',
+            title: 'Мусор убран',
+            message: removed > 0
+                ? `Удалено ${removed} ${pluralize(removed, 'строка', 'строки', 'строк')}.`
+                : 'Лишних строк не найдено.',
+        });
     };
 
     const handleDownloadFile = (file: GeneratedFile) => {
@@ -661,6 +685,12 @@ function DtoGenerator({
                                 label="Загрузить пример"
                                 onClick={handleLoadExample}
                                 disabled={loading}
+                            />
+                            <IconButton
+                                icon="filter"
+                                label="Убрать мусор из вставленной таблицы"
+                                onClick={handleCleanup}
+                                disabled={!textAreaValue || loading}
                             />
                             <IconButton
                                 icon="trash"

@@ -3,6 +3,8 @@ import { GrpcRequiredType } from "./grpc-required-type";
 
 export const GrpcRequiredTypeDict: {[key in Type]: GrpcRequiredType} = {
     [Type.Number]: GrpcRequiredType.Int,
+    [Type.Float]: GrpcRequiredType.Float,
+    [Type.Decimal]: GrpcRequiredType.Decimal,
     [Type.String]: GrpcRequiredType.String,
     [Type.Bool]: GrpcRequiredType.Boolean,
     [Type.DateTime]: GrpcRequiredType.DateTime,

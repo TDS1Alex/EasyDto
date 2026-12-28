@@ -29,9 +29,10 @@ const keywords = new Set([
 ]);
 
 const types = new Set([
-    'int', 'int32', 'int64', 'string', 'bool', 'boolean', 'number', 'DateOnly', 'DateTimeOffset',
-    'Guid', 'Date', 'ICollection', 'List', 'Task', 'google.protobuf.Timestamp',
-    'google.protobuf.StringValue', 'google.protobuf.Int32Value', 'google.protobuf.BoolValue',
+    'int', 'int32', 'int64', 'float', 'double', 'decimal', 'string', 'bool', 'boolean', 'number',
+    'DateOnly', 'DateTimeOffset', 'Guid', 'Date', 'ICollection', 'List', 'Task',
+    'google.protobuf.Timestamp', 'google.protobuf.StringValue', 'google.protobuf.Int32Value',
+    'google.protobuf.BoolValue', 'google.protobuf.FloatValue',
 ]);
 
 const tokenPattern = /(\/\/.*$)|("(?:[^"\\]|\\.)*")|(\[[A-Za-z][^\]\n]*\])|([A-Za-z_][A-Za-z0-9_.]*)|(\d+)/g;

@@ -94,7 +94,7 @@ function Hints({ onOpenGenerator, onOpenEnums }: HintsProps) {
 - сумма число 0..1 amount`} />
                     <ul className="ed-hint-list">
                         <li><b>описание</b> — русское название поля; используется в комментариях и для перевода ИИ.</li>
-                        <li><b>тип</b> — число, строка, логический, дата, дата и время, guid, объект, перечисление.</li>
+                        <li><b>тип</b> — число, float, decimal, строка, логический, дата, дата и время, guid, объект, перечисление.</li>
                         <li><b>множественность</b> — 1, 0..1, 0..* или 1..*.</li>
                         <li><b>имя</b> — латинский идентификатор, необязателен при генерации имён через ИИ.</li>
                     </ul>
@@ -120,6 +120,8 @@ function Hints({ onOpenGenerator, onOpenEnums }: HintsProps) {
                         </thead>
                         <tbody>
                             <tr><td>число</td><td>int</td><td>number</td><td>int32</td></tr>
+                            <tr><td>float</td><td>float</td><td>number</td><td>float</td></tr>
+                            <tr><td>decimal</td><td>decimal</td><td>number</td><td>string</td></tr>
                             <tr><td>строка</td><td>string</td><td>string</td><td>string</td></tr>
                             <tr><td>логический</td><td>bool</td><td>boolean</td><td>bool</td></tr>
                             <tr><td>дата</td><td>DateOnly</td><td>Date</td><td>google.protobuf.Timestamp</td></tr>
@@ -130,6 +132,11 @@ function Hints({ onOpenGenerator, onOpenEnums }: HintsProps) {
                     <p className="ed-hint-text" style={{ marginTop: 10 }}>
                         Тип определяется словом перед множественностью, поэтому описание может
                         содержать слова «дата» и «время».
+                    </p>
+                    <p className="ed-hint-text" style={{ marginTop: 10 }}>
+                        Слова <span className="ed-code-inline">float</span> и{' '}
+                        <span className="ed-code-inline">decimal</span> — дробные числа из схем СА.
+                        В protobuf нет типа decimal, поэтому в gRPC он передаётся строкой.
                     </p>
                     <p className="ed-hint-text" style={{ marginTop: 10 }}>
                         Для строк можно указать максимальную длину в скобках рядом с типом:{' '}

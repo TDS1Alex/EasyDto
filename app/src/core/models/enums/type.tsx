@@ -1,5 +1,7 @@
 export enum Type {
     Number = 'Number',
+    Float = 'Float',
+    Decimal = 'Decimal',
     String = 'String',
     Bool = 'Bool',
     Date = 'Date',

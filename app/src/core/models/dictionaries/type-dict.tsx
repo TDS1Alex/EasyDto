@@ -9,5 +9,8 @@ export const TypeDict: { [key: string]: Type } = {
     "время": Type.DateTime,
     "guid": Type.Guid,
     "перечисление": Type.Enum,
-    "объект": Type.Class
+    "объект": Type.Class,
+    // Дробные типы, которые встречаются в схемах СА.
+    "float": Type.Float,
+    "decimal": Type.Decimal
 };
