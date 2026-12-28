@@ -2,19 +2,28 @@ import { Class, Parameter, Enum, Type, Multiplicity, Attribute } from "../../mod
 import { CSharpTypeDict } from "./csharp-type-dict";
 
 export class CSharpMapper {
+    /*
+        Классы-запросы (имя заканчивается на Query) наследуются от QueryBase
+        из инфраструктурного пространства имён. Для них в using-и добавляется
+        соответствующее пространство имён.
+    */
+    private static readonly QUERY_BASE_NAMESPACE = 'IRTech.AdditionalEducation.Infra.Query';
+    private static readonly QUERY_CLASS_SUFFIX = 'Query';
+
     public static generateCSharpDto(currentClass: Class, dtoText: string, needComments: boolean,
         includeEnumDeclarations: boolean = true) {
 
         const className = this.capitalizeFirstLetter(currentClass.name);
+        const classDeclaration = this.getClassDeclaration(className);
 
         if (needComments) {
             let classHeader: string = `/// <summary>\n`;
             classHeader += `/// ${this.capitalizeFirstLetter(currentClass.comment)}\n`;
             classHeader += `/// </summary>\n`;
-            classHeader += `public class ${className}\n{\n`;
+            classHeader += classDeclaration;
             dtoText = classHeader;
         } else {
-            dtoText = `public class ${className}\n{\n`;
+            dtoText = classDeclaration;
         }
         
         dtoText = this.generateParameters(currentClass.parameters, dtoText, needComments);
@@ -63,6 +72,7 @@ export class CSharpMapper {
             'System',
             'System.Collections.Generic',
             'System.ComponentModel.DataAnnotations',
+            this.QUERY_BASE_NAMESPACE,
         ];
         const ordered = [
             ...preferredOrder.filter(ns => namespaces.has(ns)),
@@ -91,6 +101,10 @@ export class CSharpMapper {
         класса и всех вложенных в него объектов.
     */
     private static collectNamespaces(currentClass: Class, namespaces: Set<string>): void {
+        if (this.isQueryClassName(this.capitalizeFirstLetter(currentClass.name))) {
+            namespaces.add(this.QUERY_BASE_NAMESPACE);
+        }
+
         currentClass.parameters?.forEach(param => {
             const isCollection = param.multiplicity === Multiplicity.Collection;
             const isIgnore = param.type !== Type.String;
@@ -235,6 +249,23 @@ export class CSharpMapper {
         const types = [objectCollection, objectSingular, parameterType].filter(Boolean);
 
         return `${indent}public ${types}${propertyMassive}${isOptionalField} ${propertyName} { get; set; }\n`;
+    }
+
+    /*
+        Признак класса-запроса: имя заканчивается на Query. Такие классы
+        наследуются от QueryBase.
+    */
+    private static isQueryClassName(className: string): boolean {
+        return className.endsWith(this.QUERY_CLASS_SUFFIX);
+    }
+
+    /*
+        Объявление класса: для классов-запросов добавляется базовый класс
+        QueryBase, остальные объявляются без наследования.
+    */
+    private static getClassDeclaration(className: string): string {
+        const base = this.isQueryClassName(className) ? ' : QueryBase' : '';
+        return `public class ${className}${base}\n{\n`;
     }
 
     /*
