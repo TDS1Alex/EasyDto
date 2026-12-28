@@ -306,9 +306,7 @@ function RuleSetEditor({ initial, onSave, onClose }: RuleSetEditorProps) {
                         <div>
                             <span className="ed-settings-title">Правила</span>
                             <p className="ed-settings-desc">
-                                Одному имени можно сопоставить несколько описаний-синонимов.
-                                Совпадение по полному описанию. Карточки можно перетаскивать
-                                за ручку, чтобы менять порядок.
+                                Слева — описания (синонимы), справа — имя. Перетаскивайте за ручку.
                             </p>
                         </div>
                         <Button size="sm" variant="ghost" icon="plus" onClick={addRule}>
@@ -350,40 +348,31 @@ function RuleSetEditor({ initial, onSave, onClose }: RuleSetEditorProps) {
                                         setDragOverIndex(null);
                                     }}
                                 >
-                                    <div className="ed-rule-editor-item-head">
-                                        <span
-                                            className="ed-rule-editor-handle"
-                                            role="button"
-                                            tabIndex={-1}
-                                            draggable
-                                            title="Перетащите, чтобы изменить порядок"
-                                            aria-label={`Перетащить правило ${index + 1}`}
-                                            onDragStart={event => {
-                                                setDragIndex(index);
-                                                event.dataTransfer.effectAllowed = 'move';
-                                                event.dataTransfer.setData('text/plain', rule.id);
-                                                const item = event.currentTarget.closest('.ed-rule-editor-item');
-                                                if (item instanceof HTMLElement) {
-                                                    event.dataTransfer.setDragImage(item, 16, 16);
-                                                }
-                                            }}
-                                            onDragEnd={() => {
-                                                pointerRef.current = null;
-                                                setDragIndex(null);
-                                                setDragOverIndex(null);
-                                            }}
-                                        >
-                                            <Icon name="gripVertical" size={16} />
-                                        </span>
-                                        <span className="ed-rule-editor-index">{index + 1}</span>
-                                        <span className="ed-rule-editor-caption">Описания (синонимы)</span>
-                                        <IconButton
-                                            icon="trash"
-                                            label={`Удалить правило ${index + 1}`}
-                                            tone="danger"
-                                            onClick={() => removeRule(rule.id)}
-                                        />
-                                    </div>
+                                    <span
+                                        className="ed-rule-editor-handle"
+                                        role="button"
+                                        tabIndex={-1}
+                                        draggable
+                                        title="Перетащите, чтобы изменить порядок"
+                                        aria-label={`Перетащить правило ${index + 1}`}
+                                        onDragStart={event => {
+                                            setDragIndex(index);
+                                            event.dataTransfer.effectAllowed = 'move';
+                                            event.dataTransfer.setData('text/plain', rule.id);
+                                            const item = event.currentTarget.closest('.ed-rule-editor-item');
+                                            if (item instanceof HTMLElement) {
+                                                event.dataTransfer.setDragImage(item, 16, 16);
+                                            }
+                                        }}
+                                        onDragEnd={() => {
+                                            pointerRef.current = null;
+                                            setDragIndex(null);
+                                            setDragOverIndex(null);
+                                        }}
+                                    >
+                                        <Icon name="gripVertical" size={16} />
+                                    </span>
+                                    <span className="ed-rule-editor-index">{index + 1}</span>
 
                                     <div className="ed-rule-editor-sources">
                                         {rule.sources.map((source, sourceIndex) => {
@@ -416,25 +405,31 @@ function RuleSetEditor({ initial, onSave, onClose }: RuleSetEditorProps) {
                                             icon="plus"
                                             onClick={() => addRuleSource(rule.id)}
                                         >
-                                            Добавить синоним
+                                            Синоним
                                         </Button>
                                     </div>
 
-                                    <div className="ed-rule-editor-target">
-                                        <span className="ed-rule-editor-arrow" aria-hidden="true">
-                                            <Icon name="arrowRight" size={14} />
-                                        </span>
-                                        <div className="ed-rule-editor-field">
-                                            <input
-                                                className={`ed-input${showErrors && error?.target ? ' is-invalid' : ''}`}
-                                                value={rule.target}
-                                                placeholder="StartDate"
-                                                aria-label={`Имя правила ${index + 1}`}
-                                                onChange={event => updateRuleTarget(rule.id, event.target.value)}
-                                            />
-                                            {showErrors && error?.target && <span className="ed-field-error">{error.target}</span>}
-                                        </div>
+                                    <span className="ed-rule-editor-arrow" aria-hidden="true">
+                                        <Icon name="arrowRight" size={14} />
+                                    </span>
+
+                                    <div className="ed-rule-editor-field">
+                                        <input
+                                            className={`ed-input${showErrors && error?.target ? ' is-invalid' : ''}`}
+                                            value={rule.target}
+                                            placeholder="StartDate"
+                                            aria-label={`Имя правила ${index + 1}`}
+                                            onChange={event => updateRuleTarget(rule.id, event.target.value)}
+                                        />
+                                        {showErrors && error?.target && <span className="ed-field-error">{error.target}</span>}
                                     </div>
+
+                                    <IconButton
+                                        icon="trash"
+                                        label={`Удалить правило ${index + 1}`}
+                                        tone="danger"
+                                        onClick={() => removeRule(rule.id)}
+                                    />
                                 </div>
                             );
                         })}

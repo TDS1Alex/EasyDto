@@ -2725,17 +2725,18 @@
 .ed-rule-editor {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    max-height: 410px;
+    gap: 6px;
+    max-height: min(66vh, 640px);
     overflow: auto;
     padding-right: 2px;
 }
 
 .ed-rule-editor-item {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 16px 16px minmax(0, 1fr) 16px minmax(0, 0.9fr) 26px;
     gap: 6px;
-    padding: 10px 12px;
+    align-items: start;
+    padding: 8px 10px;
     border: 1px solid var(--border);
     border-radius: 10px;
     background: var(--surface-2);
@@ -2751,17 +2752,10 @@
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-2) 22%, transparent);
 }
 
-.ed-rule-editor-item-head {
-    display: grid;
-    grid-template-columns: 20px 18px minmax(0, 1fr) 30px;
-    gap: 8px;
-    align-items: center;
-}
-
 .ed-rule-editor-handle {
     display: grid;
     place-items: center;
-    height: 24px;
+    height: 32px;
     border-radius: 6px;
     color: var(--text-3);
     cursor: grab;
@@ -2778,48 +2772,39 @@
 }
 
 .ed-rule-editor-index {
+    padding-top: 9px;
     color: var(--text-3);
     font-family: var(--font-mono);
     font-size: 9.5px;
     text-align: right;
 }
 
-.ed-rule-editor-caption {
-    color: var(--text-3);
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-
 .ed-rule-editor-sources {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 6px;
-    padding-left: 26px;
+    gap: 4px;
+    min-width: 0;
 }
 
 .ed-rule-editor-source-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 30px;
-    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) 26px;
+    gap: 4px;
     align-items: start;
     width: 100%;
 }
 
-.ed-rule-editor-target {
-    display: grid;
-    grid-template-columns: 26px minmax(0, 1fr);
-    gap: 6px;
-    align-items: start;
-    margin-top: 2px;
+.ed-rule-editor-sources .ed-btn {
+    height: 26px;
+    padding: 0 8px;
+    font-size: 10.5px;
 }
 
 .ed-rule-editor-arrow {
     display: grid;
     place-items: center;
-    padding-top: 10px;
+    padding-top: 9px;
     color: var(--text-3);
 }
 
@@ -2828,7 +2813,7 @@
 }
 
 .ed-rule-editor-item .ed-input {
-    height: 34px;
+    height: 32px;
     padding: 0 9px;
     font-size: 11.5px;
 }
@@ -3168,15 +3153,21 @@
         justify-content: flex-end;
     }
 
-    .ed-rule-editor-sources {
-        padding-left: 0;
-    }
-
-    .ed-rule-editor-target {
-        grid-template-columns: minmax(0, 1fr);
+    .ed-rule-editor-item {
+        grid-template-columns: 16px 16px minmax(0, 1fr) 26px;
+        row-gap: 6px;
     }
 
     .ed-rule-editor-arrow {
         display: none;
+    }
+
+    .ed-rule-editor-item > .ed-rule-editor-field {
+        grid-column: 3;
+    }
+
+    .ed-rule-editor-item > .ed-icon-btn {
+        grid-column: 4;
+        grid-row: 1;
     }
 }
