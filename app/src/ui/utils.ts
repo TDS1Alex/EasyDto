@@ -41,6 +41,22 @@ export function countLines(value: string): number {
     return value === '' ? 0 : value.split('\n').filter(line => line.trim() !== '').length;
 }
 
+/*
+    Читает текст из буфера обмена. Возвращает null, если доступ к буферу
+    запрещён (например, в WebView2/браузере без разрешения).
+*/
+export async function readText(): Promise<string | null> {
+    try {
+        if (navigator.clipboard?.readText) {
+            return await navigator.clipboard.readText();
+        }
+    } catch {
+        // Чтение буфера требует разрешения и защищённого контекста.
+    }
+
+    return null;
+}
+
 export async function copyText(text: string): Promise<boolean> {
     try {
         if (navigator.clipboard?.writeText) {

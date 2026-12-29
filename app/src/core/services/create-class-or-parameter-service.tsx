@@ -200,7 +200,8 @@ export class CreateClassOrParameterService {
                 parts.push(this.mergeWords(await AiService.translateName(segment.text)));
             }
         }
-        return this.removePunctuationMarks(parts.join(''));
+        const joined = this.removePunctuationMarks(parts.join(''));
+        return this.sanitizeIdentifier(joined) || joined;
     }
 
     /*
@@ -249,8 +250,18 @@ export class CreateClassOrParameterService {
         let words = translatedName.split(' ');
         words = this.removeArticles(words);
         words = this.setCapitalLetter(words);
-        translatedName = words.join('');
-        return this.removePunctuationMarks(translatedName);
+        const merged = this.removePunctuationMarks(words.join(''));
+        return this.sanitizeIdentifier(merged) || merged;
+    }
+
+    /*
+        Приводит имя к виду корректного идентификатора: убирает посторонние
+        символы и ведущие цифры. Перевод от ИИ иногда содержит лишние
+        артефакты (например, «2001-2003 Foundation»), из-за которых имя
+        перестаёт быть валидным («2001-2003Foundation»).
+    */
+    private static sanitizeIdentifier(name: string): string {
+        return name.replace(/[^A-Za-z0-9_]/g, '').replace(/^\d+/, '');
     }
 
     private static removeArticles(words: string[]): string[] {

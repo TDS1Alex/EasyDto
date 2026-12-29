@@ -13,6 +13,7 @@ import {
     formatBytes,
     getWebViewBridge,
     pluralize,
+    readText,
     requestCopyFilesToClipboard,
 } from '../../../ui/utils';
 import { type UiSettings } from '../../../ui/preferences';
@@ -213,7 +214,9 @@ function DtoGenerator({
 
     // Убирает мусор, который попадает при копировании таблицы из СА:
     // пустые строки, ссылки, пояснения и значения перечислений.
+    // HTML-таблица разбирается по ячейкам, обычный текст — по строкам.
     const handleCleanup = () => {
+        const isHtml = TableCleanupService.isHtmlTable(textAreaValue);
         const cleaned = TableCleanupService.cleanup(textAreaValue);
         if (cleaned.trim() === '') {
             toast.push({
@@ -224,8 +227,19 @@ function DtoGenerator({
             return;
         }
 
-        const removed = countLines(textAreaValue) - countLines(cleaned);
         setTextAreaValue(cleaned);
+
+        if (isHtml) {
+            const fields = countLines(cleaned);
+            toast.push({
+                kind: 'success',
+                title: 'Таблица разобрана',
+                message: `Распознано ${fields} ${pluralize(fields, 'поле', 'поля', 'полей')}.`,
+            });
+            return;
+        }
+
+        const removed = countLines(textAreaValue) - countLines(cleaned);
         toast.push({
             kind: 'success',
             title: 'Мусор убран',
@@ -233,6 +247,36 @@ function DtoGenerator({
                 ? `Удалено ${removed} ${pluralize(removed, 'строка', 'строки', 'строк')}.`
                 : 'Лишних строк не найдено.',
         });
+    };
+
+    // Одной кнопкой: берём таблицу из буфера обмена, вставляем её в
+    // структуру, убираем мусор и сразу запускаем генерацию DTO.
+    const handlePasteAndGenerate = async () => {
+        if (loading) return;
+
+        const clipboard = await readText();
+        if (clipboard === null || clipboard.trim() === '') {
+            toast.push({
+                kind: 'error',
+                title: 'Буфер обмена пуст',
+                message: 'Скопируйте таблицу из СА и повторите.',
+            });
+            return;
+        }
+
+        const cleaned = TableCleanupService.cleanup(clipboard);
+        setTextAreaValue(cleaned);
+
+        if (cleaned.trim() === '') {
+            toast.push({
+                kind: 'error',
+                title: 'Не удалось распознать поля',
+                message: 'Проверьте данные в буфере обмена.',
+            });
+            return;
+        }
+
+        await handleProcessClick(cleaned);
     };
 
     const handleDownloadFile = (file: GeneratedFile) => {
@@ -305,12 +349,18 @@ function DtoGenerator({
         return () => bridge.removeEventListener('message', handler);
     }, [toast]);
 
-    const handleProcessClick = async () => {
-        if (!canGenerate) return;
+    const handleProcessClick = async (override?: string) => {
+        const input = override ?? textAreaValue;
+        if (input.trim() === '' || loading) return;
         setLoading(true);
 
         try {
-            if (textAreaValue.split('\n').some(line => EnumService.isEnumValueRow(line))) {
+            // HTML-таблица из СА разбирается по ячейкам до разбора структуры.
+            const sourceText = TableCleanupService.isHtmlTable(input)
+                ? TableCleanupService.cleanup(input)
+                : input;
+
+            if (sourceText.split('\n').some(line => EnumService.isEnumValueRow(line))) {
                 toast.push({
                     kind: 'info',
                     title: 'Таблицы перечислений пропущены',
@@ -318,7 +368,7 @@ function DtoGenerator({
                 });
             }
 
-            let lines = textAreaValue
+            let lines = sourceText
                 .split('\n')
                 .filter(line => line !== '' && !/сортировка|навигация/i.test(line));
 
@@ -866,6 +916,15 @@ function DtoGenerator({
                             </Button>
                         </>
                     )}
+                    <Button
+                        variant="ghost"
+                        icon="clipboard"
+                        onClick={() => void handlePasteAndGenerate()}
+                        disabled={loading}
+                        title="Взять таблицу из буфера обмена, убрать мусор и сгенерировать DTO"
+                    >
+                        Из буфера
+                    </Button>
                     <Button
                         variant="primary"
                         size="lg"
