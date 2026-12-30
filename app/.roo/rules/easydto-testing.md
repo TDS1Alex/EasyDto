@@ -7,7 +7,7 @@ EasyDTO — это два независимых артефакта:
 - **Исходники фронтенда** — `d:/dev/easydto/app/src`.
 - **Собранный интерфейс** — `d:/dev/easydto/app/dist` (результат `npm run build`).
 - **Desktop-оболочка** — `d:/dev/easydto/desktop`, собранный `EasyDTO.exe`
-  в `d:/dev/easydto/desktop/bin/Release/net8.0-windows`.
+  в `d:/dev/easydto/desktop/bin/Release/net10.0-windows`.
 
 `EasyDTO.exe` **не содержит фронтенд внутри себя**. Он находит корень
 репозитория и монтирует папку `app/dist` как виртуальный хост WebView2
@@ -27,7 +27,7 @@ EasyDTO — это два независимых артефакта:
    (у новых ассетов меняется хеш в имени).
 3. Запустить desktop-приложение для проверки запуска:
    ```
-   d:/dev/easydto/desktop/bin/Release/net8.0-windows/EasyDTO.exe
+   d:/dev/easydto/desktop/bin/Release/net10.0-windows/EasyDTO.exe
    ```
    Пересборка .NET-проекта (`dotnet build`) **не требуется** — exe лишь
    монтирует актуальную папку `app/dist`.

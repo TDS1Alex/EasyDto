@@ -33,7 +33,7 @@
 
 **Для сборки:**
 - Windows 10/11;
-- .NET 8 SDK;
+- .NET 10 SDK;
 - Node.js 20+ и npm (для сборки React);
 - доступ в интернет (для `npm install`).
 

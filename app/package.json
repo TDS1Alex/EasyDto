@@ -8,7 +8,7 @@
     "build": "tsc && vite build",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
-    "package:win": "npm run build && dotnet publish desktop/EasyDtoShell/EasyDtoShell.csproj -c Release -r win-x64 --self-contained true -o dist-desktop"
+    "package:win": "npm run build && dotnet publish desktop/EasyDTO.csproj -c Release -r win-x64 --self-contained true -o dist-desktop"
   },
   "dependencies": {
     "react": "^18.2.0",
