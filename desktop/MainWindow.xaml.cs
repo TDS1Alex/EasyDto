@@ -18,6 +18,7 @@ public partial class MainWindow : Window
     private static readonly TimeSpan TranslatorStartupTimeout = TimeSpan.FromSeconds(180);
 
     private readonly PythonTranslatorService _translator = new();
+    private readonly PythonProvisioner _provisioner = new();
     private readonly CancellationTokenSource _lifetime = new();
 
     private bool _webViewReady;
@@ -51,22 +52,14 @@ public partial class MainWindow : Window
 
         try
         {
-            var repositoryRoot = AppPaths.FindRepositoryRoot();
-            if (repositoryRoot is null)
-            {
-                throw new InvalidOperationException(
-                    "Не удалось найти корень проекта EasyDTO. Ожидались каталоги app и ai-translator " +
-                    "рядом с приложением (или задайте EASYDTO_REPO_ROOT).");
-            }
-
-            var distDirectory = Path.Combine(repositoryRoot, "app", "dist");
-            var translatorDirectory = Path.Combine(repositoryRoot, "ai-translator");
+            var distDirectory = AppPaths.ResolveWebDirectory();
+            var translatorDirectory = AppPaths.ResolveTranslatorDirectory();
 
             if (!File.Exists(Path.Combine(distDirectory, "index.html")))
             {
                 throw new InvalidOperationException(
                     $"Не найден интерфейс: {Path.Combine(distDirectory, "index.html")}. " +
-                    "Соберите его: cd app; npm install; npm run build.");
+                    "Соберите веб-часть: cd app; npm install; npm run build.");
             }
 
             if (!File.Exists(Path.Combine(translatorDirectory, "app.py")))
@@ -81,10 +74,16 @@ public partial class MainWindow : Window
                 await InitializeWebViewAsync(distDirectory);
             }
 
-            ShowStatus("Запуск переводчика…", "Проверка сервиса на 127.0.0.1:5000.");
             var progress = new Progress<string>(UpdateStatusDetail);
+
+            ShowStatus("Подготовка переводчика…", "Проверка Python и зависимостей.");
+            var pythonExecutable = await _provisioner.EnsureAsync(progress, _lifetime.Token);
+
+            ShowStatus("Запуск переводчика…", "Проверка сервиса на 127.0.0.1:5000.");
             await _translator.EnsureStartedAsync(
+                pythonExecutable,
                 translatorDirectory,
+                AppPaths.ResolveModelDirectory(),
                 AllowedOrigin,
                 TranslatorStartupTimeout,
                 progress,

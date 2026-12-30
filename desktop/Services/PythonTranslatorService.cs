@@ -34,7 +34,9 @@ public sealed class PythonTranslatorService : IDisposable
     /// был запущен этим экземпляром приложения (и должен быть завершён им же).
     /// </summary>
     public async Task<bool> EnsureStartedAsync(
+        string pythonExecutable,
         string translatorDirectory,
+        string modelDirectory,
         string allowedOrigin,
         TimeSpan startupTimeout,
         IProgress<string>? progress,
@@ -60,7 +62,7 @@ public sealed class PythonTranslatorService : IDisposable
                 "Порт 5000 занят другим приложением. Освободите порт и повторите попытку.");
         }
 
-        StartProcess(translatorDirectory, allowedOrigin);
+        StartProcess(pythonExecutable, translatorDirectory, modelDirectory, allowedOrigin);
         await WaitUntilHealthyAsync(startupTimeout, progress, cancellationToken).ConfigureAwait(false);
         progress?.Report("Переводчик готов.");
         return true;
@@ -131,17 +133,15 @@ public sealed class PythonTranslatorService : IDisposable
         }
     }
 
-    private void StartProcess(string translatorDirectory, string allowedOrigin)
+    private void StartProcess(
+        string pythonExecutable,
+        string translatorDirectory,
+        string modelDirectory,
+        string allowedOrigin)
     {
-        var python = Environment.GetEnvironmentVariable("EASYDTO_PYTHON");
-        if (string.IsNullOrWhiteSpace(python))
-        {
-            python = "python";
-        }
-
         var startInfo = new ProcessStartInfo
         {
-            FileName = python,
+            FileName = pythonExecutable,
             WorkingDirectory = translatorDirectory,
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -154,6 +154,11 @@ public sealed class PythonTranslatorService : IDisposable
         startInfo.Environment["PYTHONUNBUFFERED"] = "1";
         startInfo.Environment["PYTHONIOENCODING"] = "utf-8";
         startInfo.Environment["EASYDTO_ALLOWED_ORIGINS"] = BuildAllowedOrigins(allowedOrigin);
+
+        if (!string.IsNullOrWhiteSpace(modelDirectory))
+        {
+            startInfo.Environment["EASYDTO_MODEL_DIR"] = modelDirectory;
+        }
 
         var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
         process.OutputDataReceived += (_, args) => AddLog(args.Data);
@@ -170,9 +175,8 @@ public sealed class PythonTranslatorService : IDisposable
         {
             process.Dispose();
             throw new InvalidOperationException(
-                "Не удалось запустить Python. Убедитесь, что Python 3.10–3.12 установлен и доступен в PATH " +
-                "(или задайте путь в переменной окружения EASYDTO_PYTHON). " +
-                "Зависимости: pip install -r ai-translator\\requirements.txt.",
+                $"Не удалось запустить Python ({pythonExecutable}). Убедитесь, что Python доступен " +
+                "или задайте путь в переменной окружения EASYDTO_PYTHON.",
                 exception);
         }
 
@@ -233,8 +237,7 @@ public sealed class PythonTranslatorService : IDisposable
         Stop();
         throw new TimeoutException(
             $"Переводчик не запустился за {startupTimeout.TotalSeconds:0} секунд. " +
-            "Проверьте, что установлены зависимости (pip install -r ai-translator\\requirements.txt) " +
-            $"и доступна модель.{FormatLog()}");
+            $"Проверьте, что зависимости установлены и доступна модель.{FormatLog()}");
     }
 
     private void AddLog(string? line)

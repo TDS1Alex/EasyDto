@@ -13,7 +13,17 @@
 /desktop/.vs/
 /desktop/*.user
 /desktop/*.suo
+# Папки публикации
+/desktop/publish/
+/release/
 
 # EasyDTO local rule sets and settings (stored outside the repository)
 *.easydto-rules.json
 /settings.json
+
+# Web app (app/)
+/app/node_modules/
+/app/dist/
+
+# Корневой node_modules
+/node_modules/

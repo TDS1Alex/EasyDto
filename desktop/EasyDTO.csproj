@@ -21,4 +21,30 @@
     <Resource Include="Assets\EasyDTO.ico" />
   </ItemGroup>
 
+  <!--
+    Портативный комплект: веб-сборка интерфейса, скрипты переводчика и
+    встроенный embeddable-Python. При первом запуске зависимости ставятся
+    автоматически (нужен интернет один раз), модель скачивается сама.
+  -->
+  <ItemGroup>
+    <Content Include="..\app\dist\**\*"
+             Link="web\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\ai-translator\*.py"
+             Link="python\%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\ai-translator\requirements.txt"
+             Link="python\requirements.txt"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Assets\python-embed.zip"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Assets\get-pip.py"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
