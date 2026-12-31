@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace EasyDTO.Services;
@@ -48,10 +49,16 @@ public sealed class PythonProvisioner
                 cancellationToken).ConfigureAwait(false);
         }
 
-        if (!File.Exists(AppPaths.DependenciesMarker))
+        // Хэш requirements.txt: если он изменился — переустанавливаем зависимости.
+        var requirementsHash = ComputeRequirementsHash();
+        var installedHash = File.Exists(AppPaths.DependenciesMarker)
+            ? File.ReadAllText(AppPaths.DependenciesMarker).Trim()
+            : null;
+
+        if (!string.Equals(installedHash, requirementsHash, StringComparison.OrdinalIgnoreCase))
         {
             progress?.Report(
-                "Первый запуск: установка зависимостей (torch, transformers и др.). " +
+                "Установка зависимостей (torch, transformers и др.). " +
                 "Скачивание может занять несколько минут…");
             await RunAsync(
                 pythonExe,
@@ -67,7 +74,7 @@ public sealed class PythonProvisioner
                 cancellationToken).ConfigureAwait(false);
 
             Directory.CreateDirectory(AppPaths.RuntimeRoot);
-            File.WriteAllText(AppPaths.DependenciesMarker, DateTime.Now.ToString("o"));
+            File.WriteAllText(AppPaths.DependenciesMarker, requirementsHash);
             progress?.Report("Зависимости установлены.");
         }
 
@@ -130,6 +137,18 @@ public sealed class PythonProvisioner
     {
         var pip = Path.Combine(AppPaths.ProvisionedPythonDirectory, "Lib", "site-packages", "pip");
         return Directory.Exists(pip);
+    }
+
+    private static string ComputeRequirementsHash()
+    {
+        if (!File.Exists(AppPaths.RequirementsFile))
+        {
+            return "no-requirements";
+        }
+
+        using var stream = File.OpenRead(AppPaths.RequirementsFile);
+        var hash = SHA256.HashData(stream);
+        return Convert.ToHexString(hash);
     }
 
     private static async Task RunAsync(
